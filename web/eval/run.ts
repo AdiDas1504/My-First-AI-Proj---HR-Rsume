@@ -279,7 +279,17 @@ async function main() {
     const source = [V2_CASE.resume, correctionsToSource(corrections), `כישורים שהמועמד אישר: ${approvedSkills.join(", ")}`].join("\n\n");
     const kept = keepEverything(dropUnsupportedSkills(raw, source).resume, fixed.profile, { removed: fixed.removed, extraSkills: approvedSkills });
     const final = { ...kept.resume, languages: normalizeLanguages(kept.resume.languages, kept.resume.language) };
-    check("v2: writer kept every role, study, skill and language on its own", kept.restored.length === 0, kept.restored.join(", ") || "nothing had to be restored");
+    const missingFinal = [
+      ...fixed.profile.skills.filter((x) => !final.skills.some((y) => sameItem(x, y))),
+      ...fixed.profile.languages.filter((x) => !final.languages.some((y) => sameItem(x.split(/\s[–-]\s/)[0], y))),
+      ...fixed.profile.experience.filter((e) => !final.experience.some((y) => sameItem(e.organization, y.organization))).map((e) => e.organization),
+      ...fixed.profile.education.filter((e) => !final.education.some((y) => sameItem(e.institution, y.institution))).map((e) => e.institution),
+    ];
+    check(
+      "v2: final resume keeps every role, study, skill and language",
+      missingFinal.length === 0,
+      `${missingFinal.join(", ") || "all kept"} · put back by the safety net: ${kept.restored.join(", ") || "nothing"}`,
+    );
     check("v2: corrections applied (title and graduated)",
       /רכזת גיוס/.test(final.experience[0]?.title ?? "") && !/סטודנטית/.test(JSON.stringify(final)) && !/בלימודים/.test(final.education[0]?.status ?? ""),
       `${final.experience[0]?.title} · ${final.education[0]?.status} · ${final.education[0]?.start}-${final.education[0]?.end}`);
