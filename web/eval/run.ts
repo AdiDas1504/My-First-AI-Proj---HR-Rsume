@@ -246,6 +246,7 @@ async function main() {
     check("v2: the student title is shown for the candidate to correct", /סטודנטית/.test(profile.experience[0]?.title ?? ""), profile.experience[0]?.title ?? "");
 
     const { analysis } = await retry(() => runAnalyze(V2_CASE.resume, vjob), "v2 analyze");
+    check("v2: role research used a live web search", Boolean(analysis.webResearch), "");
     const plan = analysis.writingPlan ?? [];
     const level = (re: RegExp) => plan.find((p) => re.test(p.item))?.level;
     check("v2: 'what else to add' has 3+ ideas", (analysis.suggestions ?? []).length >= 3, `${(analysis.suggestions ?? []).length}`);
