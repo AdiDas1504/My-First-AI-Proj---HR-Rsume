@@ -1,7 +1,7 @@
 # JobFit quality evaluation
 
-Date: 2026-11-28T19:39:41.654Z · scan reps: 2
+Date: 2026-11-28T19:41:29.975Z · scan reps: 2
 
-**Checks passed: 0/1**
+**Checks passed: 1/1**
 
-- ❌ links: read www.linkedin.com job page (האתר של המשרה לא מאפשר קריאה אוטומטית. הדביקו את טקסט המשרה או העלו צילום מסך.)
+- ✅ links: read www.linkedin.com job page (3226 chars: HR Business Partner ControlUp · Rishon LeZion ControlUp is a leader in Digital Employee Experience (DEX)
