@@ -3,7 +3,9 @@ import type { AdminData } from "./store/types";
 /** Readable names for what each AI call was for. */
 export const AI_PURPOSE: Record<string, string> = {
   report_fit_check: "בדיקה חינמית",
-  report_analysis: "ניתוח ושאלות לפני כתיבה",
+  report_analysis: "ניתוח, חיפוש ברשת ושאלות לפני כתיבה",
+  copy_resume_details: "קריאת הפרטים לבדיקה",
+  deliver_revised_resume: "סבב תיקונים",
   deliver_tailored_resume: "כתיבת קורות חיים מותאמים",
   deliver_cover_letter: "מכתב מקדים",
   extract_and_diagnose: "בונה: אבחון קורות חיים",

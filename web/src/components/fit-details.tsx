@@ -31,12 +31,12 @@ export function FitChips({ analysis }: { analysis: Analysis }) {
 }
 
 /** What employers look for in this role, from the ad and beyond it. */
-export function RoleInsights({ insights }: { insights: RoleInsight[] }) {
+export function RoleInsights({ insights, plain }: { insights: RoleInsight[]; plain?: boolean }) {
   if (!insights.length) return null;
   const beyond = insights.filter((i) => i.source === "role").length;
   return (
-    <section className="card p-6 md:p-7" aria-labelledby="insights-title">
-      <h2 id="insights-title" className="text-2xl">מה בודקים בתפקיד כזה</h2>
+    <section className={plain ? "" : "card p-6 md:p-7"} aria-labelledby={plain ? undefined : "insights-title"}>
+      {!plain && <h2 id="insights-title" className="text-2xl">מה בודקים בתפקיד כזה</h2>}
       <p className="mt-1 text-muted">
         מה שכתוב במודעה ומה שמנהלי גיוס לתפקידים כאלה בודקים בדרך כלל
         {beyond > 0 ? ` (${beyond} נושאים שלא כתובים במודעה)` : ""}.

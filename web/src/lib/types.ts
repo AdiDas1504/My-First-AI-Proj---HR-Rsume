@@ -57,6 +57,18 @@ export type RoleInsight = {
   why: string;
 };
 
+export type AddSuggestion = {
+  id: string;
+  kind: "experience" | "achievement" | "tool" | "certification" | "other";
+  text: string;
+  why: string;
+};
+
+export type SkillSuggestion = { skill: string; basis: "resume" | "role"; why: string };
+
+/** A detail the candidate marked as wrong. An empty value means "remove it". */
+export type Correction = { fieldId: string; label: string; original: string; value: string };
+
 export type TailorQuestion = { id: string; topic: string; question: string; why: string };
 
 export type Analysis = {
@@ -70,6 +82,16 @@ export type Analysis = {
   roleAlignment?: RoleAlignment;
   seniority?: Seniority;
   insights?: RoleInsight[];
+  /** The resume's details as written, for the candidate to confirm before writing. */
+  profile?: TailoredResume;
+  /** "What else is worth adding": experience, achievements, tools, certifications. */
+  suggestions?: AddSuggestion[];
+  /** Skills relevant to the role, shown for approval. "resume" = the resume shows it; "role" = add only if true. */
+  skillSuggestions?: SkillSuggestion[];
+  /** Which parts of the background to expand and which to keep to one line. */
+  writingPlan?: { item: string; level: "expand" | "brief"; why: string }[];
+  /** True when the role research used a live web search. */
+  webResearch?: boolean;
   /** 2 = evidence-checked score with knock-outs. Missing on older documents. */
   scoreVersion?: number;
 };
@@ -104,6 +126,8 @@ export type ExperienceItem = {
   bullets: string[];
   /** Military or national service (shown in its own section). */
   military?: boolean;
+  /** Employment scope or hours, as written (e.g. "משרה מלאה", "חצי משרה", "פרילנס"). */
+  scope?: string;
 };
 
 export type EducationItem = {
@@ -112,7 +136,14 @@ export type EducationItem = {
   start: string;
   end: string;
   details: string;
+  /** e.g. "הושלם", "בלימודים", "לקראת סיום". Empty when not stated. */
+  status?: string;
 };
+
+/** Color theme and font of the designed resume (screen and PDF). */
+export type ThemeId = "classic" | "modern" | "minimal" | "burgundy" | "charcoal" | "teal";
+export type FontId = "heebo" | "rubik" | "assistant" | "frank";
+export type ResumeDesign = { theme: ThemeId; font: FontId };
 
 export type TailoredResume = {
   language: "he" | "en";
@@ -125,6 +156,8 @@ export type TailoredResume = {
   skills: string[];
   languages: string[];
   certifications: string[];
+  /** Chosen design; older resumes have none (classic theme, Heebo). */
+  design?: ResumeDesign;
 };
 
 export type AddOnlyIfTrue = { requirement: string; suggestion: string };

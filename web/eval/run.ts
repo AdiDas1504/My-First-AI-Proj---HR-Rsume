@@ -2,7 +2,7 @@
  * Quality evaluation against the real Claude API.
  *
  *   ANTHROPIC_API_KEY=... npm run eval            (from web/)
- *   EVAL_REPS=2  EVAL_PARTS=scan,analyze,tailor   (optional)
+ *   EVAL_REPS=2  EVAL_PARTS=scan,analyze,tailor,v2   (optional)
  *
  * Measures what users complained about:
  *  1. Do scores really differ between strong, partial and poor fits? Are they stable?
@@ -12,13 +12,14 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { answersToSource, runAnalyze, runScan, runTailor, type AnalyzeOutput, type CandidateAnswer } from "../src/lib/ai";
+import { answersToSource, runAnalyze, runExtractProfile, runRevise, runScan, runTailor, type AnalyzeOutput, type CandidateAnswer } from "../src/lib/ai";
+import { applyCorrections, correctionsToSource, keepEverything, normalizeLanguages, sameItem, verifiableFields } from "../src/lib/resume-facts";
 import { checkHonesty, dropUnsupportedSkills } from "../src/lib/honesty";
 import type { JobInput } from "../src/lib/extract";
-import { EXPECTED, HR_CASE, JOBS, RESUMES, type JobId, type ResumeId } from "./fixtures";
+import { EXPECTED, HR_CASE, JOBS, RESUMES, V2_CASE, type JobId, type ResumeId } from "./fixtures";
 
 const REPS = Math.max(1, Number(process.env.EVAL_REPS ?? 2));
-const PARTS = new Set((process.env.EVAL_PARTS ?? "scan,analyze,tailor").split(","));
+const PARTS = new Set((process.env.EVAL_PARTS ?? "scan,analyze,tailor,v2").split(","));
 const job = (id: JobId): JobInput => ({ kind: "text", text: JOBS[id] });
 const resumeIds = Object.keys(RESUMES) as ResumeId[];
 const jobIds = Object.keys(JOBS) as JobId[];
@@ -232,6 +233,83 @@ async function main() {
     check("HR case: no invented facts with answers", flagsWith.length === 0, `${flagsWith.length} flags`);
     check("HR case: no invented facts without answers", flagsWithout.length === 0, `${flagsWithout.length} flags`);
     check("HR case: without answers, no metrics it was never given", !/30 (ימים|יום)|45/.test(text(noAnswers)), "");
+  }
+
+  /* ---------- 5. engine v2: check details, research, skills, expand/compress, keep all, revise ---------- */
+  if (PARTS.has("v2")) {
+    const vjob: JobInput = { kind: "text", text: V2_CASE.job };
+    const profile = await retry(() => runExtractProfile(V2_CASE.resume), "v2 extract");
+    const fields = verifiableFields(profile);
+    check("v2: details read as written (2 roles, 1 study, 3 skills, 3 languages)",
+      profile.experience.length === 2 && profile.education.length === 1 && profile.skills.length >= 3 && profile.languages.length === 3,
+      `${profile.experience.length} roles · ${profile.education.length} studies · ${profile.skills.length} skills · ${profile.languages.length} languages`);
+    check("v2: the student title is shown for the candidate to correct", /סטודנטית/.test(profile.experience[0]?.title ?? ""), profile.experience[0]?.title ?? "");
+
+    const { analysis } = await retry(() => runAnalyze(V2_CASE.resume, vjob), "v2 analyze");
+    const plan = analysis.writingPlan ?? [];
+    const level = (re: RegExp) => plan.find((p) => re.test(p.item))?.level;
+    check("v2: 'what else to add' has 3+ ideas", (analysis.suggestions ?? []).length >= 3, `${(analysis.suggestions ?? []).length}`);
+    check("v2: 4+ skills matched to the role, none already listed",
+      (analysis.skillSuggestions ?? []).length >= 4 && !(analysis.skillSuggestions ?? []).some((x) => profile.skills.some((s) => sameItem(s, x.skill))),
+      (analysis.skillSuggestions ?? []).map((x) => `${x.skill} (${x.basis})`).join(", "));
+    check("v2: plan expands recruiting/onboarding and keeps happy hour brief",
+      level(/האפי|happy/i) !== "expand" && [level(/גיוס|recruit/i), level(/קליטה|onboard/i)].includes("expand"),
+      plan.map((p) => `${p.item}: ${p.level}`).join(" · "));
+
+    // The candidate corrects the student title and the degree's status.
+    const id = (label: string, group: RegExp) => fields.find((f) => f.label === label && group.test(f.group))?.id ?? "";
+    const fixes: Record<string, string> = {};
+    fixes[id("תפקיד", /טק-פלוס|סטודנטית/)] = V2_CASE.corrections.title;
+    const statusId = id("סטטוס", /פסיכולוגיה|בר-אילן/);
+    if (statusId) fixes[statusId] = V2_CASE.corrections.status;
+    fixes[id("שנים / שנת סיום", /פסיכולוגיה|בר-אילן/)] = V2_CASE.corrections.eduDates;
+    delete fixes[""];
+    const fixed = applyCorrections(profile, fixes);
+    const all = new Map(fields.map((f) => [f.id, f]));
+    const corrections = Object.entries(fixes).map(([fid, value]) => ({ fieldId: fid, label: `${all.get(fid)!.group} · ${all.get(fid)!.label}`, original: all.get(fid)!.value, value }));
+    const approvedSkills = (analysis.skillSuggestions ?? []).filter((x) => x.basis === "resume").map((x) => x.skill);
+    const out = await retry(
+      () => runTailor(V2_CASE.resume, vjob, "auto", { analysis, answers: [], profile: fixed.profile, corrections, approvedSkills }),
+      "v2 tailor",
+    );
+    const raw = out.resume;
+    const LEVEL = /\s[–-]\s(שפת אם|שוטפת|מקצועית|בסיסית|Native|Fluent|Professional|Basic)$/;
+    check("v2: writer uses only the four language levels", raw.languages.every((l) => LEVEL.test(l)), raw.languages.join(" | "));
+    const source = [V2_CASE.resume, correctionsToSource(corrections), `כישורים שהמועמד אישר: ${approvedSkills.join(", ")}`].join("\n\n");
+    const kept = keepEverything(dropUnsupportedSkills(raw, source).resume, fixed.profile, { removed: fixed.removed, extraSkills: approvedSkills });
+    const final = { ...kept.resume, languages: normalizeLanguages(kept.resume.languages, kept.resume.language) };
+    check("v2: writer kept every role, study, skill and language on its own", kept.restored.length === 0, kept.restored.join(", ") || "nothing had to be restored");
+    check("v2: corrections applied (title and graduated)",
+      /רכזת גיוס/.test(final.experience[0]?.title ?? "") && !/סטודנטית/.test(JSON.stringify(final)) && !/בלימודים/.test(final.education[0]?.status ?? ""),
+      `${final.experience[0]?.title} · ${final.education[0]?.status} · ${final.education[0]?.start}-${final.education[0]?.end}`);
+    const job0 = final.experience[0]?.bullets ?? [];
+    const happy = job0.filter((b) => /האפי|happy|רווחה|אירוע/i.test(b)).length;
+    check("v2: central work expanded, happy hour one line at most", job0.length >= 3 && happy <= 1, `${job0.length} bullets in the main role, ${happy} about events`);
+    const flags = checkHonesty(final, source);
+    check("v2: no invented facts", flags.length === 0, flags.map((f) => f.value).join(", "));
+
+    const rev = await retry(() => runRevise(final, V2_CASE.revision, { jobTitle: analysis.jobTitle }), "v2 revise");
+    const revSource = `${source}\n\nבקשת תיקון של המועמד:\n${V2_CASE.revision}`;
+    const revKept = keepEverything(rev.resume, final, { removed: rev.removedOnRequest });
+    check("v2: revision round applied the request", /40/.test(JSON.stringify(rev.resume)), rev.changeLog.join(" · "));
+    check("v2: revision kept everything else", revKept.restored.length === 0 && rev.resume.experience.length === final.experience.length, revKept.restored.join(", "));
+    const revFlags = checkHonesty(revKept.resume, revSource);
+    check("v2: revision invented nothing", revFlags.length === 0, revFlags.map((f) => f.value).join(", "));
+    lines.push(
+      `## 5. Engine v2 (details check, research, skills, expand/compress, revisions)`,
+      ``,
+      `Web search used in the research: ${analysis.webResearch ? "yes" : "no"}`,
+      ``,
+      `**What else to add:** ${(analysis.suggestions ?? []).map((x) => x.text).join(" · ")}`,
+      ``,
+      `**Main role after writing:**`,
+      ...job0.map((b) => `- ${b}`),
+      ``,
+      `**Languages:** ${final.languages.join(" · ")} · **Skills:** ${final.skills.join(", ")}`,
+      ``,
+      `**After the revision round:** ${rev.resume.experience[0]?.bullets.join(" / ")}`,
+      ``,
+    );
   }
 
   const passed = checks.filter((c) => c.ok).length;

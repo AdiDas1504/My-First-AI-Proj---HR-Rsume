@@ -53,6 +53,8 @@ export async function renderPrintPagePdf(opts: { origin: string; path: string; c
     }
     // The print page shrinks the resume to fit one page when it is a bit too long.
     await page.waitForSelector("body[data-fit-ready]", { timeout: 8_000 }).catch(() => undefined);
+    // The chosen resume font must be loaded before the page is printed.
+    await page.evaluate(() => document.fonts.ready.then(() => undefined)).catch(() => undefined);
 
     const pdf = await page.pdf({
       format: "A4",

@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import { isMilitary, splitSkills } from "@/lib/resume-layout";
+import { contactFit, designOf, FONTS, THEMES } from "@/lib/resume-design";
 import type { ExperienceItem, ResumeTemplate, TailoredResume } from "@/lib/types";
 
 const LABELS = {
@@ -29,43 +31,20 @@ const LABELS = {
 /**
  * Two-column layout, as Israeli resumes are written today: a colored sidebar
  * (name, contact, education, skills, tools, languages) and a main column
- * (profile, experience, military service). Three color themes.
+ * (profile, experience, military service). Colors and font come from the
+ * resume's design (see resume-design.ts), as CSS variables.
  */
-const THEMES: Record<
-  ResumeTemplate,
-  { side: string; sideHead: string; sideText: string; sideMuted: string; sideMarker: string; mainHead: string; marker: string; titleRule: string }
-> = {
-  classic: {
-    side: "bg-[#3e5c80] text-white",
-    sideHead: "text-white",
-    sideText: "text-white",
-    sideMuted: "text-white/80",
-    sideMarker: "marker:text-white/70",
-    mainHead: "text-[#3e5c80]",
-    marker: "marker:text-[#3e5c80]",
-    titleRule: "",
-  },
-  modern: {
-    side: "bg-[#1f4d3a] text-white",
-    sideHead: "text-[#fbe7c6]",
-    sideText: "text-white",
-    sideMuted: "text-white/80",
-    sideMarker: "marker:text-[#e9a23b]",
-    mainHead: "text-[#1f4d3a]",
-    marker: "marker:text-[#e9a23b]",
-    titleRule: "border-b-2 border-[#e9a23b] pb-1",
-  },
-  minimal: {
-    side: "bg-[#f2efeb] text-[#1c1f1d]",
-    sideHead: "text-[#111]",
-    sideText: "text-[#1c1f1d]",
-    sideMuted: "text-[#555]",
-    sideMarker: "marker:text-[#111]",
-    mainHead: "text-[#111]",
-    marker: "marker:text-[#111]",
-    titleRule: "border-b border-[#111] pb-1",
-  },
+const C = {
+  side: "bg-[var(--rs-side)] text-[color:var(--rs-side-text)]",
+  sideHead: "text-[color:var(--rs-side-head)]",
+  sideText: "text-[color:var(--rs-side-text)]",
+  sideMuted: "text-[color:var(--rs-side-muted)]",
+  sideMarker: "marker:text-[color:var(--rs-side-marker)]",
+  mainHead: "text-[color:var(--rs-main-head)]",
+  marker: "marker:text-[color:var(--rs-marker)]",
 };
+
+const DONE_STATUS = /הושלם|סיימתי|סיום התואר|completed|graduated/i;
 
 function range(start: string, end: string, present: string) {
   return [start, end || (start ? present : "")].filter(Boolean).join(" – ");
@@ -103,7 +82,7 @@ function Job({ e, present, marker }: { e: ExperienceItem; present: string; marke
         {org && <> | {org}</>}
       </p>
       <p className="mt-0.5 text-[9.5pt] italic text-[#555]">
-        <bdi>{[range(e.start, e.end, present), e.location].filter(Boolean).join(" · ")}</bdi>
+        <bdi>{[range(e.start, e.end, present), e.location, e.scope].filter(Boolean).join(" · ")}</bdi>
       </p>
       {e.bullets.length > 0 && (
         <ul className={`mt-1.5 list-[square] space-y-1 ps-5 ${marker}`}>
@@ -126,94 +105,116 @@ function MainSection({ title, className, children }: { title: string; className:
 }
 
 /** The resume as a printable A4 page. Used in editor previews and the PDF print view. */
-export function ResumePreview({ resume, template = "classic" }: { resume: TailoredResume; template?: ResumeTemplate }) {
+export function ResumePreview({ resume, template }: { resume: TailoredResume; template?: ResumeTemplate }) {
   const L = LABELS[resume.language];
-  const t = THEMES[template];
+  const design = designOf(resume, template);
+  const t = THEMES[design.theme];
   const dir = resume.language === "he" ? "rtl" : "ltr";
   const contact = [resume.contact.email, resume.contact.phone, resume.contact.location, ...resume.contact.links].filter(Boolean);
   const jobs = resume.experience.filter((e) => !isMilitary(e));
   const service = resume.experience.filter((e) => isMilitary(e));
   const { skills, tools } = splitSkills(resume.skills, resume.language);
-  const sideList = `${t.sideText} ${t.sideMarker}`;
+  const sideList = `${C.sideText} ${C.sideMarker}`;
+  const vars = {
+    "--rs-side": t.side,
+    "--rs-side-text": t.sideText,
+    "--rs-side-head": t.sideHead,
+    "--rs-side-muted": t.sideMuted,
+    "--rs-side-marker": t.sideMarker,
+    "--rs-main-head": t.mainHead,
+    "--rs-marker": t.marker,
+    fontFamily: FONTS[design.font].family,
+  } as CSSProperties;
 
   return (
     <article
       data-resume-page
+      data-theme={design.theme}
+      data-font={design.font}
       dir={dir}
       lang={resume.language}
-      className="mx-auto grid min-h-[297mm] w-full min-w-[170mm] max-w-[210mm] grid-cols-[34%_1fr] bg-white text-[10.5pt] leading-[1.45] text-[#1c1f1d] shadow-lift print:max-w-none print:shadow-none"
-      style={{ fontFamily: '"Heebo Variable", Arial, Helvetica, sans-serif' }}
+      className="mx-auto grid min-h-[297mm] w-full min-w-[170mm] max-w-[210mm] grid-cols-[36%_1fr] bg-white text-[10.5pt] leading-[1.45] text-[#1c1f1d] shadow-lift print:max-w-none print:shadow-none"
+      style={vars}
     >
       {/* ---------- sidebar ---------- */}
-      <aside className={`px-[7mm] py-[11mm] ${t.side}`}>
-        <h1 className={`text-[22pt] font-extrabold leading-[1.1] ${t.sideHead}`}>{resume.fullName}</h1>
+      <aside className={`min-w-0 px-[6.5mm] py-[11mm] ${C.side}`}>
+        <h1 className={`text-[21pt] font-extrabold leading-[1.1] ${C.sideHead}`}>{resume.fullName}</h1>
         {contact.length > 0 && (
-          <ul className={`mt-4 space-y-1 text-[9.5pt] ${t.sideText}`}>
-            {contact.map((c, i) => (
-              <li key={i} className="break-words">
-                <bdi>{c}</bdi>
-              </li>
-            ))}
+          // The list is a size container: each line shrinks to fit on one line.
+          <ul className={`mt-4 space-y-1 [container-type:inline-size] ${C.sideText}`}>
+            {contact.map((c, i) => {
+              const fit = contactFit(c);
+              return (
+                <li key={i} data-contact-line className={fit.nowrap ? "whitespace-nowrap" : "break-all"} style={{ fontSize: fit.fontSize }}>
+                  <bdi>{c}</bdi>
+                </li>
+              );
+            })}
           </ul>
         )}
 
         {resume.education.length > 0 && (
-          <SideSection title={L.education} className={t.sideHead}>
+          <SideSection title={L.education} className={C.sideHead}>
             {resume.education.map((e, i) => (
               <div key={i} className="break-inside-avoid pb-1.5">
                 <p className="font-bold leading-snug">{e.degree}</p>
-                {e.institution && <p className={t.sideText}>{e.institution}</p>}
-                {(e.start || e.end) && (
-                  <p className={`text-[9.5pt] ${t.sideMuted}`}>
-                    <bdi>{range(e.start, e.end, L.present)}</bdi>
+                {e.institution && <p className={C.sideText}>{e.institution}</p>}
+                {(e.start || e.end || (e.status && !DONE_STATUS.test(e.status))) && (
+                  <p className={`text-[9.5pt] ${C.sideMuted}`}>
+                    <bdi>{[range(e.start, e.end, L.present), e.status && !DONE_STATUS.test(e.status) ? e.status : ""].filter(Boolean).join(" · ")}</bdi>
                   </p>
                 )}
-                {e.details && <p className={`mt-1 text-[9.5pt] ${t.sideMuted}`}>{e.details}</p>}
+                {e.details && <p className={`mt-1 text-[9.5pt] ${C.sideMuted}`}>{e.details}</p>}
               </div>
             ))}
           </SideSection>
         )}
         {skills.length > 0 && (
-          <SideSection title={L.skills} className={t.sideHead}>
+          <SideSection title={L.skills} className={C.sideHead}>
             <SideList items={skills} className={sideList} />
           </SideSection>
         )}
         {tools.length > 0 && (
-          <SideSection title={L.tools} className={t.sideHead}>
+          <SideSection title={L.tools} className={C.sideHead}>
             <SideList items={tools} className={sideList} />
           </SideSection>
         )}
         {resume.certifications.length > 0 && (
-          <SideSection title={L.certifications} className={t.sideHead}>
+          <SideSection title={L.certifications} className={C.sideHead}>
             <SideList items={resume.certifications} className={sideList} />
           </SideSection>
         )}
         {resume.languages.length > 0 && (
-          <SideSection title={L.languages} className={t.sideHead}>
+          <SideSection title={L.languages} className={C.sideHead}>
             <SideList items={resume.languages} className={sideList} />
           </SideSection>
         )}
       </aside>
 
       {/* ---------- main column ---------- */}
-      <div className="px-[9mm] py-[11mm]">
+      <div className="min-w-0 px-[9mm] py-[11mm]">
         {resume.summary && (
           <section>
-            <h2 className={`text-[18pt] font-extrabold leading-tight text-[#1c1f1d] ${t.titleRule}`}>{L.about}</h2>
+            <h2
+              className="text-[18pt] font-extrabold leading-tight text-[#1c1f1d]"
+              style={t.rule ? { borderBottom: `${design.theme === "modern" ? 2 : 1}px solid ${t.rule}`, paddingBottom: "0.25rem" } : undefined}
+            >
+              {L.about}
+            </h2>
             <p className="mt-2">{resume.summary}</p>
           </section>
         )}
         {jobs.length > 0 && (
-          <MainSection title={L.experience} className={t.mainHead}>
+          <MainSection title={L.experience} className={C.mainHead}>
             {jobs.map((e, i) => (
-              <Job key={i} e={e} present={L.present} marker={t.marker} />
+              <Job key={i} e={e} present={L.present} marker={C.marker} />
             ))}
           </MainSection>
         )}
         {service.length > 0 && (
-          <MainSection title={L.military} className={t.mainHead}>
+          <MainSection title={L.military} className={C.mainHead}>
             {service.map((e, i) => (
-              <Job key={i} e={e} present={L.present} marker={t.marker} />
+              <Job key={i} e={e} present={L.present} marker={C.marker} />
             ))}
           </MainSection>
         )}
@@ -222,8 +223,4 @@ export function ResumePreview({ resume, template = "classic" }: { resume: Tailor
   );
 }
 
-export const TEMPLATE_NAMES: Record<ResumeTemplate, string> = {
-  classic: "כחול קלאסי",
-  modern: "ירוק מודרני",
-  minimal: "בהיר מינימליסטי",
-};
+

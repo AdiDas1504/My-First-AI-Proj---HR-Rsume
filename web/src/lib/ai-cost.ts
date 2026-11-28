@@ -11,9 +11,12 @@ const PRICES: { match: RegExp; input: number; output: number }[] = [
 ];
 const FALLBACK = { input: 2, output: 10 };
 
+/** Web search is billed per search: $10 per 1,000. */
+const WEB_SEARCH_MICROS = 10_000;
+
 /** Cost of one call in millionths of a dollar. */
-export function aiCostMicros(model: string, inputTokens: number, outputTokens: number): number {
+export function aiCostMicros(model: string, inputTokens: number, outputTokens: number, webSearches = 0): number {
   const p = PRICES.find((x) => x.match.test(model)) ?? FALLBACK;
   const longHaiku = /^claude-haiku-5-5/.test(model) && inputTokens > 100_000 ? 5 : 1;
-  return Math.round((inputTokens * p.input + outputTokens * p.output) * longHaiku);
+  return Math.round((inputTokens * p.input + outputTokens * p.output) * longHaiku) + webSearches * WEB_SEARCH_MICROS;
 }

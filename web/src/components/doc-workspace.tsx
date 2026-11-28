@@ -4,7 +4,10 @@ import { PdfDownloadButton } from "./pdf-download-button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { HonestyFlag, TailorDocument, TailoredResume } from "@/lib/types";
+import type { HonestyFlag, ResumeDesign, TailorDocument, TailoredResume } from "@/lib/types";
+import { designOf } from "@/lib/resume-design";
+import { DesignPicker } from "./design-picker";
+import { RevisePanel } from "./revise-panel";
 import { ResumePreview } from "./resume-preview";
 import { ScoreRing } from "./score-ring";
 import { FitChips, RequirementsTable, RoleInsights } from "./fit-details";
@@ -24,6 +27,8 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [designing, setDesigning] = useState(false);
+  const [changeLog, setChangeLog] = useState<string[]>(doc.changeLog);
   const [letter, setLetter] = useState(doc.coverLetter ?? "");
   const [letterBusy, setLetterBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,11 +46,11 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
     return data;
   }
 
-  async function save() {
+  async function save(next: TailoredResume = resume) {
     setSaving(true);
     setError(null);
     try {
-      const data = await patch({ resume });
+      const data = await patch({ resume: next });
       setFlags(data.honestyFlags);
       setDirty(false);
       setStatus("השינויים נשמרו ובדיקת היושר רצה מחדש.");
@@ -54,6 +59,13 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
     } finally {
       setSaving(false);
     }
+  }
+
+  /** A new design is saved right away (together with any unsaved edits). */
+  function chooseDesign(design: ResumeDesign) {
+    const next = { ...resume, design };
+    setResume(next);
+    void save(next);
   }
 
   async function generateLetter() {
@@ -172,32 +184,66 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
       <div id="panel-resume" role="tabpanel" aria-labelledby="tab-resume" hidden={tab !== "resume"} className="mt-6">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <button type="button" className="btn btn-secondary" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>
-            {editing ? "סגירת העריכה" : "עריכה"}
+            {editing ? "סגירת העריכה" : "עריכה ידנית"}
+          </button>
+          <button type="button" className="btn btn-secondary" aria-pressed={designing} onClick={() => setDesigning((v) => !v)}>
+            {designing ? "סגירת העיצוב" : "צבעים וגופן"}
           </button>
           {dirty && (
-            <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
+            <button type="button" className="btn btn-primary" onClick={() => save()} disabled={saving}>
               {saving ? "שומרים…" : "שמירת שינויים"}
             </button>
           )}
           {status && !dirty && <span className="text-sm text-forest">{status}</span>}
         </div>
-        <div className={editing ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" : ""}>
-          {editing && (
-            <ResumeEditor
-              value={resume}
-              onChange={(r) => {
-                setResume(r);
-                setDirty(true);
-                setStatus(null);
+        {canGenerate && (
+          <div className="mb-6">
+            <RevisePanel
+              endpoint={`/api/documents/${doc.id}/revise`}
+              dirty={dirty}
+              onRevised={(data) => {
+                setResume({ ...data.resume, design: resume.design });
+                setFlags(data.honestyFlags);
+                setChangeLog((c) => [...c, ...data.changeLog]);
+                setStatus("קורות החיים עודכנו לפי הבקשה שלך.");
               }}
             />
+          </div>
+        )}
+        <div
+          className={
+            editing
+              ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
+              : designing
+                ? "grid gap-6 xl:grid-cols-[22rem_minmax(0,1fr)]"
+                : ""
+          }
+        >
+          {(editing || designing) && (
+            <div className="space-y-6">
+              {designing && (
+                <div className="card p-5 md:p-6">
+                  <DesignPicker value={designOf(resume)} onChange={chooseDesign} disabled={saving} />
+                </div>
+              )}
+              {editing && (
+                <ResumeEditor
+                  value={resume}
+                  onChange={(r) => {
+                    setResume(r);
+                    setDirty(true);
+                    setStatus(null);
+                  }}
+                />
+              )}
+            </div>
           )}
           <div className="overflow-x-auto rounded-2xl bg-[#e9dfd5] p-3 md:p-8">
             <ResumePreview resume={resume} />
           </div>
         </div>
 
-        {(doc.addOnlyIfTrue.length > 0 || doc.changeLog.length > 0) && (
+        {(doc.addOnlyIfTrue.length > 0 || changeLog.length > 0) && (
           <div className="mt-8 grid gap-5 lg:grid-cols-2">
             {doc.addOnlyIfTrue.length > 0 && (
               <section className="card p-6" aria-labelledby="aoit">
@@ -213,11 +259,11 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
                 </ul>
               </section>
             )}
-            {doc.changeLog.length > 0 && (
+            {changeLog.length > 0 && (
               <section className="card p-6" aria-labelledby="changes">
                 <h2 id="changes" className="text-2xl">מה שינינו ולמה</h2>
                 <ul className="mt-4 list-disc space-y-2 ps-5">
-                  {doc.changeLog.map((c, i) => (
+                  {changeLog.map((c, i) => (
                     <li key={i}>{c}</li>
                   ))}
                 </ul>

@@ -88,7 +88,7 @@ export async function buildResumeDocx(r: TailoredResume): Promise<Buffer> {
     for (const e of items) {
       const titleLine = [e.title, e.organization].filter(Boolean).join(" | ");
       children.push(para([run(titleLine, { bold: true })], { spacing: { before: 120, after: 20 } }));
-      const meta = [dates(e.start, e.end), e.location].filter(Boolean).join(" · ");
+      const meta = [dates(e.start, e.end), e.location, e.scope].filter(Boolean).join(" · ");
       if (meta) children.push(para([run(meta, { color: "555555", size: 19, sizeComplexScript: 19, italics: true })]));
       e.bullets.forEach((b) => children.push(bullet(b)));
     }
@@ -100,7 +100,8 @@ export async function buildResumeDocx(r: TailoredResume): Promise<Buffer> {
     children.push(heading(L.education));
     for (const e of r.education) {
       children.push(para([run([e.degree, e.institution].filter(Boolean).join(" | "), { bold: true })], { spacing: { before: 80, after: 20 } }));
-      const meta = [dates(e.start, e.end), e.details].filter(Boolean).join(" · ");
+      const status = e.status && !/הושלם|סיימתי|completed|graduated/i.test(e.status) ? e.status : "";
+      const meta = [dates(e.start, e.end), status, e.details].filter(Boolean).join(" · ");
       if (meta) children.push(para([run(meta, { color: "555555", size: 19, sizeComplexScript: 19 })]));
     }
   }

@@ -107,6 +107,15 @@ export function demoAnalyze(resumeText: string, job: JobInput): AnalyzeOutput {
         evidence: "",
         why: "מופיע בדרישות המשרה.",
       })),
+      profile: demoProfile(resumeText),
+      suggestions: [
+        { id: "s1", kind: "achievement", text: "תוצאה שאפשר למדוד מהתפקיד האחרון", why: "מעסיקים מחפשים מה השתנה בזכותך." },
+        { id: "s2", kind: "certification", text: "קורס או הסמכה שקשורים למשרה", why: "מראה שאת או אתה מעודכנים בתחום." },
+      ],
+      skillSuggestions: requirements
+        .filter((r) => r.status !== "missing")
+        .slice(0, 4)
+        .map((r) => ({ skill: r.text.slice(0, 40), basis: "resume" as const, why: "מופיע בניסיון שלך" })),
       scoreVersion: 2,
     },
     questions: gaps.slice(0, 3).map((g, i) => ({
@@ -115,6 +124,28 @@ export function demoAnalyze(resumeText: string, job: JobInput): AnalyzeOutput {
       question: `יש לך ניסיון שקשור ל"${g.text.slice(0, 80)}"? אם כן, ספרו במשפט או שניים מה עשית ובאיזה היקף.`,
       why: "אם זה נכון, נוכל להבליט את זה בקורות החיים.",
     })),
+  };
+}
+
+/** Demo mode: the few details we can read without AI, for the "check your details" step. */
+function demoProfile(resumeText: string): TailoredResume {
+  const lines = resumeText.split("\n").map((l) => l.trim()).filter(Boolean);
+  return {
+    language: hebrewRatio(resumeText) > 0.3 ? "he" : "en",
+    fullName: lines[0]?.slice(0, 60) ?? "",
+    headline: "",
+    contact: {
+      email: resumeText.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0] ?? "",
+      phone: resumeText.match(/(?:\+972|0)5\d[- ]?\d{3}[- ]?\d{4}/)?.[0] ?? "",
+      location: "",
+      links: [],
+    },
+    summary: "",
+    experience: lines[1] ? [{ title: lines[1].slice(0, 80), organization: "", location: "", start: "", end: "", bullets: [] }] : [],
+    education: [],
+    skills: [],
+    languages: [],
+    certifications: [],
   };
 }
 
