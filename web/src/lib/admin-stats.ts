@@ -5,7 +5,6 @@ export const AI_PURPOSE: Record<string, string> = {
   report_fit_check: "בדיקה חינמית",
   report_analysis: "ניתוח, חיפוש ברשת ושאלות לפני כתיבה",
   copy_resume_details: "קריאת הפרטים לבדיקה",
-  report_job_posting: "קריאת משרה מקישור חסום",
   deliver_revised_resume: "סבב תיקונים",
   deliver_tailored_resume: "כתיבת קורות חיים מותאמים",
   deliver_cover_letter: "מכתב מקדים",

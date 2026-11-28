@@ -2,7 +2,6 @@ import "server-only";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { UserError } from "./errors";
-import { runFetchJobPage } from "./ai";
 import { BROWSER_HEADERS, jobTextFromHtml, linkedinGuestUrl, linkedinJobId } from "./job-page";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -89,6 +88,8 @@ async function assertPublicUrl(raw: string): Promise<URL> {
 }
 
 const BLOCKED = "האתר של המשרה לא מאפשר קריאה אוטומטית. הדביקו את טקסט המשרה או העלו צילום מסך.";
+const LINKEDIN_BLOCKED =
+  "לינקדאין חוסם לפעמים קריאה אוטומטית של משרות. פתחו את המשרה, העתיקו את התיאור והדביקו אותו בלשונית \"הדבקת טקסט\". אפשר גם להעלות צילום מסך.";
 
 /** Downloads a public page, following redirects by hand so every hop is checked against private addresses. */
 async function getHtml(raw: string): Promise<string> {
@@ -123,9 +124,11 @@ async function getHtml(raw: string): Promise<string> {
 async function fetchJobPage(raw: string): Promise<string> {
   // LinkedIn: its public page for logged-out visitors is far more reliable than the regular one.
   const linkedinId = linkedinJobId(raw);
-  const tries = linkedinId ? [linkedinGuestUrl(linkedinId), raw] : [raw];
+  // LinkedIn sometimes answers "too many requests" to cloud servers; one more try after a short pause often works.
+  const tries = linkedinId ? [linkedinGuestUrl(linkedinId), linkedinGuestUrl(linkedinId), raw] : [raw];
   let lastError: unknown = null;
-  for (const url of tries) {
+  for (const [n, url] of tries.entries()) {
+    if (n === 1 && linkedinId) await new Promise((r) => setTimeout(r, 1500));
     try {
       const text = clean(jobTextFromHtml(await getHtml(url), Boolean(linkedinId)));
       if (text.length >= 200) return text;
@@ -134,12 +137,7 @@ async function fetchJobPage(raw: string): Promise<string> {
       lastError = err;
     }
   }
-  // Fallback: Claude opens the public page through Anthropic's servers.
-  const viaAi = await runFetchJobPage(raw).catch((err) => {
-    console.error("AI job page fallback failed", (err as Error).message);
-    return null;
-  });
-  if (viaAi) return clean(viaAi);
+  if (linkedinId) throw new UserError(LINKEDIN_BLOCKED);
   throw lastError instanceof UserError ? lastError : new UserError(BLOCKED);
 }
 

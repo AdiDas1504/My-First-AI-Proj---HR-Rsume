@@ -12,7 +12,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { answersToSource, runAnalyze, runExtractProfile, runFetchJobPage, runRevise, runScan, runTailor, type AnalyzeOutput, type CandidateAnswer } from "../src/lib/ai";
+import { answersToSource, runAnalyze, runExtractProfile, runRevise, runScan, runTailor, type AnalyzeOutput, type CandidateAnswer } from "../src/lib/ai";
 import { applyCorrections, correctionsToSource, keepEverything, normalizeLanguages, sameItem, verifiableFields } from "../src/lib/resume-facts";
 import { checkHonesty, dropUnsupportedSkills } from "../src/lib/honesty";
 import { extractJob, type JobInput } from "../src/lib/extract";
@@ -244,9 +244,6 @@ async function main() {
         (err: Error) => ({ ok: false, detail: err.message }),
       );
       check(`links: read ${new URL(url).hostname} job page`, res.ok, res.detail);
-      // The fallback on its own (used when the site blocks our server).
-      const viaAi = await runFetchJobPage(url).catch((err: Error) => `error: ${err.message}`);
-      check(`links: Claude fallback reads ${new URL(url).hostname}`, Boolean(viaAi && !viaAi.startsWith("error:")), (viaAi ?? "not found").slice(0, 160).replace(/\s+/g, " "));
     }
   }
 
