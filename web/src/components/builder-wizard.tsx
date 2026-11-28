@@ -5,9 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { emptyRole, readiness } from "@/lib/builder";
 import { BUILDER_PRODUCT, formatPrice } from "@/lib/plans";
-import type { BuilderAnswers, BuilderDraft, BuilderRole, ResumeTemplate } from "@/lib/types";
+import type { BuilderAnswers, BuilderDraft, BuilderRole } from "@/lib/types";
 import { ProgressNote } from "./progress-note";
-import { TemplatePicker } from "./template-picker";
 
 type ClientDraft = Omit<BuilderDraft, "sourceResumeText">;
 
@@ -60,15 +59,12 @@ export function BuilderWizard({ draft, autoGenerate }: { draft: ClientDraft; aut
   const router = useRouter();
   const [step, setStep] = useState(autoGenerate ? STEPS.length - 1 : 0);
   const [answers, setAnswers] = useState<BuilderAnswers>(draft.answers);
-  const [template, setTemplate] = useState<ResumeTemplate>(draft.template);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "dirty" | "error">("saved");
   const [followupBusy, setFollowupBusy] = useState<number | null>(null);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
-  const lang = answers.target.language;
-  const dir = lang === "he" ? "rtl" : "ltr";
 
   const save = useCallback(
     async (next: BuilderAnswers) => {
@@ -437,7 +433,7 @@ export function BuilderWizard({ draft, autoGenerate }: { draft: ClientDraft; aut
                 </p>
               )}
 
-              <TemplatePicker draftId={draft.id} value={template} onChange={setTemplate} dir={dir} />
+              <p className="hint">את הצבעים והגופן בוחרים אחרי היצירה, עם תצוגה מקדימה של קורות החיים.</p>
 
               {generating ? (
                 <ProgressNote steps={["מסדרים את הניסיון שלך…", "כותבים שורות הישג מהתשובות שלך…", "מנסחים תקציר מקצועי…", "מריצים בדיקת יושר…", "עוד כמה שניות…"]} />

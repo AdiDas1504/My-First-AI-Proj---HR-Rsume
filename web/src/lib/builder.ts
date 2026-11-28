@@ -98,11 +98,11 @@ export function assembleResume(a: BuilderAnswers): TailoredResume {
 export function resumeToText(r: TailoredResume): string {
   const lines = [r.fullName, r.headline, [r.contact.phone, r.contact.email, r.contact.location, ...r.contact.links].filter(Boolean).join(" | "), "", r.summary, ""];
   for (const e of r.experience) {
-    lines.push(`${e.title} | ${e.organization} | ${e.location} | ${e.start} - ${e.end}`);
+    lines.push(`${e.title} | ${e.organization} | ${e.location} | ${e.start} - ${e.end}${e.scope ? ` | ${e.scope}` : ""}`);
     for (const b of e.bullets) lines.push(`- ${b}`);
     lines.push("");
   }
-  for (const e of r.education) lines.push(`${e.degree} | ${e.institution} | ${e.start} - ${e.end} ${e.details}`);
+  for (const e of r.education) lines.push(`${e.degree} | ${e.institution} | ${e.start} - ${e.end}${e.status ? ` | ${e.status}` : ""} ${e.details}`);
   if (r.skills.length) lines.push(`Skills: ${r.skills.join(", ")}`);
   if (r.certifications.length) lines.push(`Certifications: ${r.certifications.join(", ")}`);
   if (r.languages.length) lines.push(`Languages: ${r.languages.join(", ")}`);

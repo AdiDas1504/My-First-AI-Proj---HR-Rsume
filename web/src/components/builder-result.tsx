@@ -4,10 +4,12 @@ import { PdfDownloadButton } from "./pdf-download-button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { BuilderDraft, HonestyFlag, ResumeTemplate, TailoredResume } from "@/lib/types";
+import type { BuilderDraft, HonestyFlag, ResumeDesign, TailoredResume } from "@/lib/types";
+import { designOf } from "@/lib/resume-design";
 import { ResumeEditor } from "./resume-editor";
 import { ResumePreview } from "./resume-preview";
-import { TemplatePicker } from "./template-picker";
+import { DesignPicker } from "./design-picker";
+import { RevisePanel } from "./revise-panel";
 
 type ClientDraft = Omit<BuilderDraft, "sourceResumeText">;
 
@@ -21,8 +23,8 @@ export function BuilderResult({
   trialAvailable: boolean;
 }) {
   const router = useRouter();
-  const [resume, setResume] = useState<TailoredResume>(draft.resume!);
-  const [template, setTemplate] = useState<ResumeTemplate>(draft.template);
+  const [resume, setResume] = useState<TailoredResume>(() => ({ ...draft.resume!, design: designOf(draft.resume!, draft.template) }));
+  const [notes, setNotes] = useState<string[]>(draft.notes);
   const [flags, setFlags] = useState<HonestyFlag[]>(draft.honestyFlags);
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -30,14 +32,14 @@ export function BuilderResult({
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function save() {
+  async function save(next: TailoredResume = resume) {
     setSaving(true);
     setError(null);
     try {
       const res = await fetch(`/api/builder/${draft.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resume }),
+        body: JSON.stringify({ resume: next }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "השמירה נכשלה.");
@@ -49,6 +51,13 @@ export function BuilderResult({
     } finally {
       setSaving(false);
     }
+  }
+
+  /** A new design is saved right away (together with any unsaved edits). */
+  function chooseDesign(design: ResumeDesign) {
+    const next = { ...resume, design };
+    setResume(next);
+    void save(next);
   }
 
   async function remove() {
@@ -86,7 +95,7 @@ export function BuilderResult({
       {dirty && <p className="mt-3 text-sm text-amber-ink">יש שינויים שלא נשמרו. שמרו כדי להוריד את הגרסה המעודכנת.</p>}
 
       <p role="note" className="mt-5 rounded-2xl bg-amber-soft px-5 py-4 text-amber-ink">
-        <strong>זו טיוטה שנוצרה בעזרת AI.</strong> קראו כל שורה לפני השליחה ודאו שכל פרט נכון ומדויק ותקנו בעריכה מה שלא.
+        <strong>זו טיוטה שנוצרה בעזרת AI.</strong> קראו כל שורה לפני השליחה. בדקו שכל פרט נכון ומדויק ותקנו בעריכה את מה שלא.
       </p>
 
       {flags.length > 0 && (
@@ -108,7 +117,7 @@ export function BuilderResult({
       <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <aside className="space-y-5">
           <div className="card p-5">
-            <TemplatePicker draftId={draft.id} value={template} onChange={setTemplate} />
+            <DesignPicker value={designOf(resume)} onChange={chooseDesign} disabled={saving} />
           </div>
 
           <div className="card space-y-3 p-5">
@@ -116,7 +125,7 @@ export function BuilderResult({
               {editing ? "סגירת העריכה" : "עריכה ידנית"}
             </button>
             {dirty && (
-              <button type="button" className="btn btn-primary w-full" onClick={save} disabled={saving}>
+              <button type="button" className="btn btn-primary w-full" onClick={() => save()} disabled={saving}>
                 {saving ? "שומרים…" : "שמירת שינויים"}
               </button>
             )}
@@ -128,11 +137,11 @@ export function BuilderResult({
             </p>
           </div>
 
-          {draft.notes.length > 0 && (
+          {notes.length > 0 && (
             <div className="card p-5">
-              <h2 className="font-sans text-lg font-bold">מה הדגשנו</h2>
+              <h2 className="font-sans text-lg font-bold">מה הדגשנו ומה שינינו</h2>
               <ul className="mt-2 list-disc space-y-1.5 ps-5 text-[0.95rem]">
-                {draft.notes.map((n, i) => (
+                {notes.map((n, i) => (
                   <li key={i}>{n}</li>
                 ))}
               </ul>
@@ -155,6 +164,16 @@ export function BuilderResult({
         </aside>
 
         <div className="space-y-6">
+          <RevisePanel
+            endpoint={`/api/builder/${draft.id}/revise`}
+            dirty={dirty}
+            onRevised={(data) => {
+              setResume({ ...data.resume, design: resume.design });
+              setFlags(data.honestyFlags);
+              setNotes((n) => [...n, ...data.changeLog]);
+              setStatus("קורות החיים עודכנו לפי הבקשה שלך.");
+            }}
+          />
           {editing && (
             <ResumeEditor
               value={resume}
@@ -166,7 +185,7 @@ export function BuilderResult({
             />
           )}
           <div className="overflow-x-auto rounded-2xl bg-[#e9dfd5] p-3 md:p-8">
-            <ResumePreview resume={resume} template={template} />
+            <ResumePreview resume={resume} />
           </div>
         </div>
       </div>

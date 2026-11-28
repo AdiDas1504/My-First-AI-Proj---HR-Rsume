@@ -227,3 +227,34 @@ export const HR_CASE = {
   /** Words we expect in the tailored resume once those answers are given. */
   expectedInResume: [/הנהלה|מנכ"ל|מנכ״ל/, /זמן (ה)?גיוס|30 ימים|תחלופה/],
 };
+
+/**
+ * Engine v2 case from user feedback: the resume still says "student" although
+ * she is now permanent staff and graduated; it mixes central work (recruiting,
+ * onboarding) with a minor task (happy hours); languages are written loosely.
+ */
+export const V2_CASE = {
+  resume: `מיכל ברק
+050-0000009 · michal.barak.recruiting@example.com · רמת גן
+
+ניסיון תעסוקתי
+סטודנטית למשאבי אנוש | טק-פלוס מערכות | 2023 - היום
+- גיוס לתפקידי תמיכה ומכירות: פרסום משרות, סינון קורות חיים, ראיונות טלפוניים
+- ליווי תהליך הקליטה של עובדים חדשים ותיאום יום אוריינטציה
+- ארגון האפי האוור חודשי לעובדים
+
+מלצרית | קפה נמל | 2020 - 2023
+- שירות לקוחות בסביבה עמוסה
+
+השכלה
+תואר ראשון בפסיכולוגיה | אוניברסיטת בר-אילן | 2022 - היום
+
+כישורים: Excel, Comeet, עבודת צוות
+שפות: עברית - שפת אם, אנגלית - Very High Level, ערבית - בסיסית`,
+  job: `דרושה רכזת גיוס לחברת הייטק בתל אביב.
+תיאור: ניהול תהליכי גיוס מקצה לקצה, סינון וראיונות, עבודה מול מנהלים מגייסים, ניהול תהליך קליטה (Onboarding) לעובדים חדשים, עבודה עם מערכת ATS.
+דרישות: ניסיון של שנה לפחות בגיוס, תואר ראשון במדעי ההתנהגות - יתרון, אנגלית ברמה גבוהה, יכולת עבודה עם Excel.`,
+  /** The candidate's corrections on the details step. */
+  corrections: { title: "רכזת גיוס ומשאבי אנוש", status: "הושלם", eduDates: "2022 – 2025" },
+  revision: "תוסיפו שאני מראיינת בערך 40 מועמדים בחודש",
+};

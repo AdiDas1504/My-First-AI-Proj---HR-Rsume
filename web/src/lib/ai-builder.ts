@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { config, demo } from "./config";
-import { HONESTY_RULES, RESUME_STYLE, USER_VOICE, callTool, resumeJsonSchema, resumeSchema } from "./ai";
+import { HONESTY_RULES, KEEP_ALL_RULE, LANGUAGE_RULE, RESUME_STYLE, USER_VOICE, callTool, resumeJsonSchema, resumeSchema } from "./ai";
+import { normalizeLanguages } from "./resume-facts";
 import { assembleResume, emptyAnswers, emptyRole } from "./builder";
 import type { BuilderAnswers, BuilderRole, TailoredResume } from "./types";
 
@@ -202,6 +203,10 @@ export async function runBuild(
 Task: write a complete, professional, ready-to-send resume in ${lang} from the person's answers${sourceResumeText ? " and their original resume" : ""}, aimed at their target role.
 - Turn their own words and follow-up answers into strong, concise achievement bullets (action + what + result/scale when they gave one), most relevant first.
 ${RESUME_STYLE}
+
+${LANGUAGE_RULE}
+
+${KEEP_ALL_RULE}
 - Every number, employer, title, date, tool, degree and certification must appear in the answers or original resume. If they gave no result, write the responsibility well; do not invent one.
 - The summary is built only from their real experience, framed for the target role.
 - Keep dates exactly as given. Translate faithfully if the source language differs; translation adds nothing.
@@ -223,7 +228,8 @@ ${RESUME_STYLE}
     },
     schema: z.object({ resume: resumeSchema, notes: z.array(z.string()).default([]) }),
   });
-  return { resume: { ...out.resume, language: answers.target.language }, notes: out.notes.slice(0, 5) };
+  const code = answers.target.language;
+  return { resume: { ...out.resume, language: code, languages: normalizeLanguages(out.resume.languages, code) }, notes: out.notes.slice(0, 5) };
 }
 
 /* ---------------- demo (no API key) ---------------- */

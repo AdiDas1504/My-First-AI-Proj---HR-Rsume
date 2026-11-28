@@ -19,11 +19,18 @@ export const resumeEditSchema = z.object({
         end: s,
         bullets: z.array(s).max(15),
         military: z.boolean().optional(),
+        scope: s.optional(),
       }),
     )
     .max(20),
-  education: z.array(z.object({ degree: s, institution: s, start: s, end: s, details: s })).max(10),
+  education: z.array(z.object({ degree: s, institution: s, start: s, end: s, details: s, status: s.optional() })).max(10),
   skills: z.array(s).max(60),
   languages: z.array(s).max(15),
   certifications: z.array(s).max(30),
+  design: z
+    .object({
+      theme: z.enum(["classic", "modern", "minimal", "burgundy", "charcoal", "teal"]),
+      font: z.enum(["heebo", "rubik", "assistant", "frank"]),
+    })
+    .optional(),
 });
