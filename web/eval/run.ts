@@ -15,7 +15,7 @@ import path from "node:path";
 import { answersToSource, runAnalyze, runExtractProfile, runRevise, runScan, runTailor, type AnalyzeOutput, type CandidateAnswer } from "../src/lib/ai";
 import { applyCorrections, correctionsToSource, keepEverything, normalizeLanguages, sameItem, verifiableFields } from "../src/lib/resume-facts";
 import { checkHonesty, dropUnsupportedSkills } from "../src/lib/honesty";
-import type { JobInput } from "../src/lib/extract";
+import { extractJob, type JobInput } from "../src/lib/extract";
 import { EXPECTED, HR_CASE, JOBS, RESUMES, V2_CASE, type JobId, type ResumeId } from "./fixtures";
 
 const REPS = Math.max(1, Number(process.env.EVAL_REPS ?? 2));
@@ -233,6 +233,18 @@ async function main() {
     check("HR case: no invented facts with answers", flagsWith.length === 0, `${flagsWith.length} flags`);
     check("HR case: no invented facts without answers", flagsWithout.length === 0, `${flagsWithout.length} flags`);
     check("HR case: without answers, no metrics it was never given", !/30 (ימים|יום)|45/.test(text(noAnswers)), "");
+  }
+
+  /* ---------- job links: can we read a LinkedIn posting from a server? ---------- */
+  if (PARTS.has("links")) {
+    const urls = (process.env.EVAL_LINKS ?? "https://www.linkedin.com/jobs/view/4484677701/").split(",");
+    for (const url of urls) {
+      const res = await extractJob({ url }).then(
+        (j) => ({ ok: true, detail: j.kind === "text" ? `${j.text.length} chars: ${j.text.slice(0, 120).replace(/\s+/g, " ")}` : "image" }),
+        (err: Error) => ({ ok: false, detail: err.message }),
+      );
+      check(`links: read ${new URL(url).hostname} job page`, res.ok, res.detail);
+    }
   }
 
   /* ---------- 5. engine v2: check details, research, skills, expand/compress, keep all, revise ---------- */

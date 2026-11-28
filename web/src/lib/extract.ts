@@ -2,6 +2,7 @@ import "server-only";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { UserError } from "./errors";
+import { BROWSER_HEADERS, jobTextFromHtml, linkedinGuestUrl, linkedinJobId } from "./job-page";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_TEXT_CHARS = 20_000;
@@ -86,21 +87,17 @@ async function assertPublicUrl(raw: string): Promise<URL> {
   return url;
 }
 
-async function fetchJobPage(raw: string): Promise<string> {
-  const blocked = "האתר של המשרה לא מאפשר קריאה אוטומטית. הדביקו את טקסט המשרה או העלו צילום מסך.";
+const BLOCKED = "האתר של המשרה לא מאפשר קריאה אוטומטית. הדביקו את טקסט המשרה או העלו צילום מסך.";
+
+/** Downloads a public page, following redirects by hand so every hop is checked against private addresses. */
+async function getHtml(raw: string): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
-  let html: string;
   try {
-    // Follow redirects by hand so every hop is checked against private addresses.
     let url = await assertPublicUrl(raw);
     let res: Response | null = null;
     for (let hop = 0; hop < 4; hop++) {
-      res = await fetch(url, {
-        signal: controller.signal,
-        redirect: "manual",
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; JobFitBot/1.0)", Accept: "text/html" },
-      });
+      res = await fetch(url, { signal: controller.signal, redirect: "manual", headers: BROWSER_HEADERS });
       const location = res.headers.get("location");
       if (res.status >= 300 && res.status < 400 && location) {
         url = await assertPublicUrl(new URL(location, url).toString());
@@ -108,24 +105,35 @@ async function fetchJobPage(raw: string): Promise<string> {
       }
       break;
     }
-    if (!res || !res.ok) throw new UserError(blocked);
-    html = (await res.text()).slice(0, 2_000_000);
+    // LinkedIn answers 999 when it refuses a request.
+    if (!res || !res.ok) {
+      console.error("job page refused", { host: url.hostname, status: res?.status });
+      throw new UserError(BLOCKED);
+    }
+    return (await res.text()).slice(0, 2_000_000);
   } catch (err) {
     if (err instanceof UserError) throw err;
-    throw new UserError(blocked);
+    throw new UserError(BLOCKED);
   } finally {
     clearTimeout(timer);
   }
+}
 
-  const cheerio = await import("cheerio");
-  const $ = cheerio.load(html);
-  $("script, style, noscript, svg, nav, footer, header, form, iframe").remove();
-  const main = $("main").text() || $("article").text() || $("body").text();
-  const text = clean(main);
-  if (text.length < 200) {
-    throw new UserError("לא מצאנו את תוכן המשרה בעמוד. הדביקו את טקסט המשרה או העלו צילום מסך.");
+async function fetchJobPage(raw: string): Promise<string> {
+  // LinkedIn: its public page for logged-out visitors is far more reliable than the regular one.
+  const linkedinId = linkedinJobId(raw);
+  const tries = linkedinId ? [linkedinGuestUrl(linkedinId), raw] : [raw];
+  let lastError: unknown = null;
+  for (const url of tries) {
+    try {
+      const text = clean(jobTextFromHtml(await getHtml(url), Boolean(linkedinId)));
+      if (text.length >= 200) return text;
+      lastError = new UserError("לא מצאנו את תוכן המשרה בעמוד. הדביקו את טקסט המשרה או העלו צילום מסך.");
+    } catch (err) {
+      lastError = err;
+    }
   }
-  return text;
+  throw lastError instanceof UserError ? lastError : new UserError(BLOCKED);
 }
 
 export async function extractJob(input: { text?: string; url?: string; file?: File | null }): Promise<JobInput> {
