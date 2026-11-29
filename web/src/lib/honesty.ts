@@ -50,7 +50,7 @@ function makeSourceIndex(source: string) {
   const norm = normalize(source);
   const tokenSet = new Set<string>();
   for (const t of tokens(source)) for (const f of forms(t)) tokenSet.add(f);
-  const numbers = new Set((source.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => n.replace(",", ".")));
+  const numbers = new Set(numbersIn(source));
   return { norm, tokenSet, numbers };
 }
 
@@ -66,8 +66,14 @@ function phraseSupported(phrase: string, idx: SourceIndex): boolean {
   return found / toks.length >= 0.6;
 }
 
+/**
+ * Numbers in a text, normalized: "1,000" and "1000" are the same number,
+ * "3,5" and "3.5" too. Digits are read the same in Hebrew and English.
+ */
 function numbersIn(text: string): string[] {
-  return (text.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => n.replace(",", "."));
+  return (text.match(/\d{1,3}(?:,\d{3})+(?!\d)|\d+(?:[.,]\d+)?/g) ?? []).map((n) =>
+    /^\d{1,3}(?:,\d{3})+$/.test(n) ? n.replace(/,/g, "") : n.replace(",", "."),
+  );
 }
 
 /** Numbers in `text` that do not appear in `source` (used to vet rewritten lines). */

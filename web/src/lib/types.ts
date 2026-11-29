@@ -90,6 +90,8 @@ export type Analysis = {
   skillSuggestions?: SkillSuggestion[];
   /** Which parts of the background to expand and which to keep to one line. */
   writingPlan?: { item: string; level: "expand" | "brief"; why: string }[];
+  /** The score of the written resume against the same requirements (after writing and each revision). */
+  scoreAfter?: number;
   /** True when the role research used a live web search. */
   webResearch?: boolean;
   /** 2 = evidence-checked score with knock-outs. Missing on older documents. */

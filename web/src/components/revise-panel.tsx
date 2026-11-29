@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { HonestyFlag, TailoredResume } from "@/lib/types";
 import { ProgressNote } from "./progress-note";
 
-export type Revised = { resume: TailoredResume; honestyFlags: HonestyFlag[]; changeLog: string[] };
+export type Revised = { resume: TailoredResume; honestyFlags: HonestyFlag[]; changeLog: string[]; scoreAfter?: number | null };
 
 /**
  * Rounds of fixes after the first version: the candidate writes in their own

@@ -9,6 +9,7 @@ import { designOf } from "@/lib/resume-design";
 import { ResumeEditor } from "./resume-editor";
 import { ResumePreview } from "./resume-preview";
 import { DesignPicker } from "./design-picker";
+import { HonestyFlags } from "./honesty-flags";
 import { RevisePanel } from "./revise-panel";
 
 type ClientDraft = Omit<BuilderDraft, "sourceResumeText">;
@@ -98,21 +99,7 @@ export function BuilderResult({
         <strong>זו טיוטה שנוצרה בעזרת AI.</strong> קראו כל שורה לפני השליחה. בדקו שכל פרט נכון ומדויק ותקנו בעריכה את מה שלא.
       </p>
 
-      {flags.length > 0 && (
-        <section aria-labelledby="flags-title" className="mt-5 rounded-2xl border border-danger/30 bg-danger-soft p-5">
-          <h2 id="flags-title" className="font-sans text-lg font-bold text-danger">
-            בדיקת יושר: {flags.length} פרטים לבדיקה
-          </h2>
-          <p className="mt-1 text-[0.95rem]">הפרטים האלה לא מופיעים בתשובות שלך. ודאו שהם נכונים, או ערכו אותם.</p>
-          <ul className="mt-3 space-y-1.5">
-            {flags.map((f, i) => (
-              <li key={i} className="text-[0.95rem]">
-                <span className="font-semibold">{f.field}:</span> <span dir="auto">“{f.value}”</span> · {f.reason}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <HonestyFlags flags={flags} source="answers" />
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <aside className="space-y-5">

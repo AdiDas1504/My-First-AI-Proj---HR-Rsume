@@ -13,7 +13,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { answersToSource, runAnalyze, runExtractProfile, runRevise, runScan, runTailor, type AnalyzeOutput, type CandidateAnswer } from "../src/lib/ai";
-import { applyCorrections, correctionsToSource, keepEverything, normalizeLanguages, sameItem, verifiableFields } from "../src/lib/resume-facts";
+import { applyCorrections, keepEverything, sameItem, verifiableFields } from "../src/lib/resume-facts";
+import { writeTailoredResume } from "../src/lib/tailor-pipeline";
 import { checkHonesty, dropUnsupportedSkills } from "../src/lib/honesty";
 import { extractJob, type JobInput } from "../src/lib/extract";
 import { EXPECTED, HR_CASE, JOBS, RESUMES, V2_CASE, type JobId, type ResumeId } from "./fixtures";
@@ -277,42 +278,65 @@ async function main() {
     if (statusId) fixes[statusId] = V2_CASE.corrections.status;
     fixes[id("שנים / שנת סיום", /פסיכולוגיה|בר-אילן/)] = V2_CASE.corrections.eduDates;
     delete fixes[""];
-    const fixed = applyCorrections(profile, fixes);
-    const all = new Map(fields.map((f) => [f.id, f]));
-    const corrections = Object.entries(fixes).map(([fid, value]) => ({ fieldId: fid, label: `${all.get(fid)!.group} · ${all.get(fid)!.label}`, original: all.get(fid)!.value, value }));
     const approvedSkills = (analysis.skillSuggestions ?? []).filter((x) => x.basis === "resume").map((x) => x.skill);
-    const out = await retry(
-      () => runTailor(V2_CASE.resume, vjob, "auto", { analysis, answers: [], profile: fixed.profile, corrections, approvedSkills }),
-      "v2 tailor",
-    );
-    const raw = out.resume;
+    // Exactly what the site runs when the candidate presses "write".
+    const write = (language: "he" | "en") =>
+      retry(
+        () => writeTailoredResume({ resumeText: V2_CASE.resume, job: vjob, language, analysis: { ...analysis, profile }, answers: [], fixes, skills: approvedSkills }),
+        `v2 write ${language}`,
+      );
+    const w = await write("he");
+    const final = w.resume;
+    const fixed = applyCorrections(profile, fixes);
     const LEVEL = /\s[–-]\s(שפת אם|שוטפת|מקצועית|בסיסית|Native|Fluent|Professional|Basic)$/;
-    check("v2: writer uses only the four language levels", raw.languages.every((l) => LEVEL.test(l)), raw.languages.join(" | "));
-    const source = [V2_CASE.resume, correctionsToSource(corrections), `כישורים שהמועמד אישר: ${approvedSkills.join(", ")}`].join("\n\n");
-    const kept = keepEverything(dropUnsupportedSkills(raw, source).resume, fixed.profile, { removed: fixed.removed, extraSkills: approvedSkills });
-    const final = { ...kept.resume, languages: normalizeLanguages(kept.resume.languages, kept.resume.language) };
+    check("v2: only the four language levels", final.languages.every((l) => LEVEL.test(l)), final.languages.join(" | "));
     const missingFinal = [
       ...fixed.profile.skills.filter((x) => !final.skills.some((y) => sameItem(x, y))),
       ...fixed.profile.languages.filter((x) => !final.languages.some((y) => sameItem(x.split(/\s[–-]\s/)[0], y))),
       ...fixed.profile.experience.filter((e) => !final.experience.some((y) => sameItem(e.organization, y.organization))).map((e) => e.organization),
       ...fixed.profile.education.filter((e) => !final.education.some((y) => sameItem(e.institution, y.institution))).map((e) => e.institution),
     ];
-    check(
-      "v2: final resume keeps every role, study, skill and language",
-      missingFinal.length === 0,
-      `${missingFinal.join(", ") || "all kept"} · put back by the safety net: ${kept.restored.join(", ") || "nothing"}`,
-    );
+    const restored = w.changeLog.find((c) => c.startsWith("החזרנו")) ?? "nothing";
+    check("v2: final resume keeps every role, study, skill and language", missingFinal.length === 0, `${missingFinal.join(", ") || "all kept"} · safety net: ${restored}`);
     check("v2: corrections applied (title and graduated)",
       /רכזת גיוס/.test(final.experience[0]?.title ?? "") && !/סטודנטית/.test(JSON.stringify(final)) && !/בלימודים/.test(final.education[0]?.status ?? ""),
       `${final.experience[0]?.title} · ${final.education[0]?.status} · ${final.education[0]?.start}-${final.education[0]?.end}`);
     const job0 = final.experience[0]?.bullets ?? [];
     const happy = job0.filter((b) => /האפי|happy|רווחה|אירוע/i.test(b)).length;
     check("v2: central work expanded, happy hour one line at most", job0.length >= 3 && happy <= 1, `${job0.length} bullets in the main role, ${happy} about events`);
-    const flags = checkHonesty(final, source);
-    check("v2: no invented facts", flags.length === 0, flags.map((f) => f.value).join(", "));
+    check("v2: no invented facts (no flags)", w.honestyFlags.length === 0, w.honestyFlags.map((f) => `${f.field}: ${f.value}`).join(", "));
+    const sentences = [final.summary, ...final.experience.flatMap((e) => e.bullets)].join("\n");
+    check("v2: no machine-looking marks and no comma before ו", !/[~;—]/.test(sentences) && !/,\s+ו[\u05d0-\u05ea]/.test(sentences), (sentences.match(/.{0,20}(?:[~;—]|,\s+ו[\u05d0-\u05ea]).{0,20}/g) ?? []).join(" | "));
+    check("v2: score of the written resume reported and not lower", w.scoreAfter !== null && w.scoreAfter >= analysis.score, `${analysis.score} -> ${w.scoreAfter}`);
+
+    // The same candidate, a Hebrew resume written in English.
+    const en = await write("en");
+    const enText = JSON.stringify({ ...en.resume, design: undefined });
+    check("en: not a single Hebrew word", !/[\u0590-\u05FF]/.test(enText), (enText.match(/[^"]*[\u0590-\u05FF][^"]*/g) ?? []).slice(0, 4).join(" | "));
+    check("en: no duplicated roles or studies",
+      en.resume.experience.length === fixed.profile.experience.length && en.resume.education.length === fixed.profile.education.length,
+      `${en.resume.experience.length}/${fixed.profile.experience.length} roles · ${en.resume.education.length}/${fixed.profile.education.length} studies`);
+    check("en: official English names (Bar-Ilan University)", /Bar[- ]Ilan University/i.test(enText), en.resume.education.map((e) => `${e.degree} | ${e.institution}`).join(" · "));
+    check("en: no flags", en.honestyFlags.length === 0, en.honestyFlags.map((f) => `${f.field}: ${f.value}`).join(", "));
+    const enSentences = [en.resume.summary, ...en.resume.experience.flatMap((e) => e.bullets)].join("\n");
+    check("en: no machine-looking marks", !/[~;—]/.test(enSentences), "");
+    check("en: languages in English with the four levels", en.resume.languages.every((l) => /\s[–-]\s(Native|Fluent|Professional|Basic)$/.test(l)), en.resume.languages.join(" | "));
+    lines.push(
+      `## 6. Hebrew resume written in English`,
+      ``,
+      `**Summary:** ${en.resume.summary}`,
+      ``,
+      ...en.resume.experience.flatMap((e) => [`**${e.title} | ${e.organization}** (${e.start} – ${e.end || "Present"})`, ...e.bullets.map((b) => `- ${b}`), ``]),
+      `**Education:** ${en.resume.education.map((e) => `${e.degree}, ${e.institution}`).join(" · ")}`,
+      ``,
+      `**Skills:** ${en.resume.skills.join(", ")} · **Languages:** ${en.resume.languages.join(" · ")}`,
+      ``,
+      `**Score:** ${analysis.score} -> ${en.scoreAfter}`,
+      ``,
+    );
 
     const rev = await retry(() => runRevise(final, V2_CASE.revision, { jobTitle: analysis.jobTitle }), "v2 revise");
-    const revSource = `${source}\n\nבקשת תיקון של המועמד:\n${V2_CASE.revision}`;
+    const revSource = `${w.source}\n\nבקשת תיקון של המועמד:\n${V2_CASE.revision}`;
     const revKept = keepEverything(rev.resume, final, { removed: rev.removedOnRequest });
     check("v2: revision round applied the request", /40/.test(JSON.stringify(rev.resume)), rev.changeLog.join(" · "));
     check("v2: revision kept everything else", revKept.restored.length === 0 && rev.resume.experience.length === final.experience.length, revKept.restored.join(", "));

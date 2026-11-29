@@ -244,7 +244,7 @@ export class SupabaseStore implements Store {
     const rows = check(
       await this.db
         .from("documents")
-        .select("id,title,created_at,updated_at,analysis->score,analysis->company")
+        .select("id,title,created_at,updated_at,analysis->score,analysis->scoreAfter,analysis->company")
         .eq("user_id", userId)
         .order("created_at", { ascending: false }),
     ) as any[];
@@ -253,7 +253,8 @@ export class SupabaseStore implements Store {
       title: r.title,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
-      score: Number(r.score ?? 0),
+      // The written resume's score when there is one.
+      score: Number(r.scoreAfter ?? r.score ?? 0),
       company: r.company ?? "",
     }));
   }

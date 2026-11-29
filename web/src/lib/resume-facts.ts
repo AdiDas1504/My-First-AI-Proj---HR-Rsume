@@ -232,8 +232,12 @@ export function keepEverything(
   const exp = out.experience.filter((x) => !isRemoved([x.title, x.organization].filter(Boolean).join(" | ")));
   for (const e of original.experience) {
     if (isRemoved([e.title, e.organization].filter(Boolean).join(" | ")) || (e.organization && isRemoved(e.organization))) continue;
+    // Same place, or the same dates (dates read the same in Hebrew and English).
     const found = exp.some(
-      (x) => (e.organization && sameItem(x.organization, e.organization)) || (!e.organization && sameItem(x.title, e.title)),
+      (x) =>
+        (e.organization && sameItem(x.organization, e.organization)) ||
+        (!e.organization && sameItem(x.title, e.title)) ||
+        (e.start && x.start === e.start && x.end === e.end),
     );
     if (!found) {
       exp.push({ ...e, bullets: e.bullets.slice(0, 1) });
@@ -245,7 +249,12 @@ export function keepEverything(
   const edu = [...out.education];
   for (const e of original.education) {
     if (isRemoved([e.degree, e.institution].filter(Boolean).join(" | ")) || (e.degree && isRemoved(e.degree))) continue;
-    const found = edu.some((x) => (e.institution && sameItem(x.institution, e.institution)) || (e.degree && sameItem(x.degree, e.degree)));
+    const found = edu.some(
+      (x) =>
+        (e.institution && sameItem(x.institution, e.institution)) ||
+        (e.degree && sameItem(x.degree, e.degree)) ||
+        (e.start && x.start === e.start && x.end === e.end),
+    );
     if (!found) {
       edu.push(e);
       restored.push([e.degree, e.institution].filter(Boolean).join(" | "));

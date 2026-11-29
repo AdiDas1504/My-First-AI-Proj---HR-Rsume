@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { runAnalyze } from "@/lib/ai";
+import { resolveLanguage, runAnalyze } from "@/lib/ai";
 import { errorResponse, UserError } from "@/lib/errors";
 import { extractJob, extractResumeText } from "@/lib/extract";
 import { requireActivePlan } from "@/lib/guards";
@@ -44,7 +44,8 @@ export async function POST(req: Request) {
       file: form.get("jobFile") as File | null,
     });
 
-    const { analysis, questions } = await runAnalyze(resumeText, job);
+    // Skills to approve are offered in the language the resume will be written in.
+    const { analysis, questions } = await runAnalyze(resumeText, job, language === "auto" ? (job.kind === "text" ? resolveLanguage("auto", job) : undefined) : language);
     const now = new Date().toISOString();
     const id = randomUUID();
     await getStore().createSession({
