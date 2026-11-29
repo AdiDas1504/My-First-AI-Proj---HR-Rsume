@@ -1,12 +1,12 @@
 # JobFit quality evaluation
 
-Date: 2026-11-29T13:25:43.076Z · scan reps: 2
+Date: 2026-11-29T13:36:48.092Z · scan reps: 2
 
-**Checks passed: 48/54**
+**Checks passed: 54/56**
 
-- ✅ scan: separation between best and poor fits ≥ 45 (64)
-- ❌ scan: repeated runs differ by ≤ 12 points (14)
-- ✅ scan: ≥ 80% of pairs inside expected band (23/24)
+- ✅ scan: separation between best and poor fits ≥ 45 (60)
+- ✅ scan: repeated runs differ by ≤ 12 points (11)
+- ✅ scan: ≥ 80% of pairs inside expected band (22/24)
 - ✅ scan: best candidate ranks first for hrManagerJob (hrManager)
 - ✅ scan: best candidate ranks first for accountantJob (accountant)
 - ✅ scan: best candidate ranks first for projectManagerJob (projectManager)
@@ -15,131 +15,133 @@ Date: 2026-11-29T13:25:43.076Z · scan reps: 2
 - ✅ HR case: role research covers key expectations beyond the ad (3/5 topics)
 - ✅ HR case: at least 3 expectations marked as beyond the ad (4)
 - ✅ HR case: 3-7 questions (7)
-- ✅ HR case: asked about business partnering, metrics and team management (3/3 matched)
-- ✅ HR case: answers show up in the resume (2/2)
+- ❌ HR case: asked about business partnering, metrics and team management (2/3 matched)
+- ❌ HR case: answers show up in the resume (1/2)
 - ✅ HR case: answers are rewritten professionally, not pasted
-- ❌ HR case: no invented facts with answers (3 flags)
-- ❌ HR case: no invented facts without answers (3 flags)
+- ✅ HR case: no invented facts with answers (0 flags)
+- ✅ HR case: no invented facts without answers (0 flags)
 - ✅ HR case: without answers, no metrics it was never given
 - ✅ v2: details read as written (2 roles, 2 studies, 3 skills, 3 languages) (2 roles · 2 studies · 3 skills · 3 languages)
 - ✅ v2: the student title is shown for the candidate to correct (סטודנטית למשאבי אנוש)
 - ✅ v2: role research used a live web search
 - ✅ v2: 'what else to add' has 3+ ideas (6)
-- ✅ v2: 4+ skills matched to the role, none already listed (גיוס מקצה לקצה (role), סינון קורות חיים (resume), ראיונות טלפוניים (resume), פרסום משרות (resume), Onboarding וקליטת עובדים (resume), ATS (resume), תיאום ראיונות (role), סורסינג ב-LinkedIn (role), עבודה מול מנהלים מגייסים (role), חווית מועמד (role))
-- ✅ v2: plan expands recruiting/onboarding and keeps happy hour brief (סטודנטית למשאבי אנוש | טק-פלוס מערכות — גיוס: expand · סטודנטית למשאבי אנוש — קליטה ויום אוריינטציה: expand · עבודה עם Comeet (ATS): expand · תואר ראשון בפסיכולוגיה, בר-אילן: expand · ארגון האפי האוור חודשי: brief · מלצרית | קפה נמל: brief)
-- ✅ v2: recommends removing the matriculation certificate (there is a degree) (edu-1 remove: יש לך תואר בלימודים, אז תעודת הבגרות כבר לא מוסיפה. · skill-2 remove: עבודת צוות היא מיומנות כללית שלא מבדילה אותך והמשרה לא מבקשת אותה במפורש. · edu-0 outdated: כתוב שאתה בלימודים לתואר ראשון מ-2022 בלי שנת סיום. עדיין זה המצב היום? · exp-0 outdated: כתוב שאת סטודנטית למשאבי אנוש ועדיין בתפקיד. זה עדיין נכון היום?)
+- ✅ v2: 4+ skills matched to the role, none already listed (גיוס מקצה לקצה (resume), סינון קורות חיים (resume), ראיונות טלפוניים (resume), Onboarding וקליטת עובדים (resume), פרסום משרות (resume), ATS (resume), עבודה מול מנהלים מגייסים (role), סורסינג ולינקדאין (role), חוויית מועמד (role))
+- ✅ v2: 3-5 personal qualities offered for approval (יחסי אנוש (resume), סדר וארגון (resume), עמידה בלחץ (resume), דיסקרטיות (role))
+- ✅ v2: plan expands recruiting/onboarding and keeps happy hour brief (סטודנטית למשאבי אנוש בטק-פלוס מערכות: expand · ליווי תהליך הקליטה ויום אוריינטציה: expand · תואר ראשון בפסיכולוגיה: expand · ארגון האפי האוור חודשי: brief · מלצרית בקפה נמל: brief · תעודת בגרות מלאה: brief)
+- ✅ v2: recommends removing the matriculation certificate (there is a degree) (edu-1 remove: יש לך תואר ראשון בלימודים, אז תעודת הבגרות כבר לא מוסיפה הרבה. · skill-2 remove: עבודת צוות היא מיומנות כללית שלא מספרת כלום והמשרה לא מבקשת אותה במפורש. · edu-0 outdated: כתוב שאת עדיין בלימודים לתואר בפסיכולוגיה. זה עדיין נכון היום? · exp-0 outdated: כתוב שאת סטודנטית למשאבי אנוש ועדיין בתפקיד. זה עדיין נכון היום?)
 - ✅ v2: flags the student title as maybe out of date
 - ✅ v2: only the four language levels (עברית - שפת אם | אנגלית - שוטפת | ערבית - בסיסית)
 - ✅ v2: final resume keeps every role, study, skill and language (all kept · safety net: nothing)
 - ✅ v2: corrections applied (title and graduated) (רכזת גיוס ומשאבי אנוש · הושלם · 2022-2025)
 - ✅ v2: central work expanded, happy hour one line at most (5 bullets in the main role, 1 about events)
-- ❌ v2: no invented facts (no flags) (כישורים אישיים: שירותיות)
+- ✅ v2: no invented facts (no flags)
 - ✅ v2: no machine-looking marks and no comma before ו
-- ✅ v2: fits one page (estimated) (sidebar 192mm · main 140mm of 297)
+- ✅ v2: fits one page (estimated) (sidebar 197mm · main 150mm of 297)
 - ✅ v2: each number once per role
 - ✅ v2: short bullets (26 words at most)
-- ✅ v2: profile is short (90 words at most) (50 words)
+- ✅ v2: profile is short (90 words at most) (56 words)
 - ✅ v2: no employer names in the profile
-- ✅ v2: ATS keywords rose (44% -> 67%)
+- ✅ v2: ATS keywords rose (50% -> 81%)
+- ✅ v2: personal qualities only approved ones (5 at most) (יחסי אנוש, סדר וארגון, עמידה בלחץ)
 - ✅ v2: matriculation removed as the candidate chose (תואר ראשון בפסיכולוגיה)
-- ✅ v2: score of the written resume reported and not lower (55 -> 76)
+- ✅ v2: score of the written resume reported and not lower (55 -> 55)
 - ✅ en: not a single Hebrew word
 - ✅ en: no duplicated roles or studies (2/2 roles · 1/1 studies)
 - ✅ en: official English names (Bar-Ilan University) (B.A. in Psychology | Bar-Ilan University)
 - ✅ en: no flags
 - ✅ en: no machine-looking marks
-- ✅ en: fits one page (estimated) (sidebar 176mm · main 161mm of 297)
+- ✅ en: fits one page (estimated) (sidebar 208mm · main 150mm of 297)
 - ✅ en: each number once per role
 - ✅ en: short bullets (26 words at most)
-- ✅ en: profile is short (90 words at most) (66 words)
+- ✅ en: profile is short (90 words at most) (63 words)
 - ✅ en: no employer names in the profile
-- ❌ en: ATS keywords rose (44% -> 27%)
+- ✅ en: personal qualities only approved ones (5 at most) (Interpersonal skills, Organization and planning, Working well under pressure)
 - ✅ en: languages in English with the four levels (Hebrew - Native | English - Fluent | Arabic - Basic)
-- ✅ v2: revision round applied the request (הוספתי שאת מראיינת כ-40 מועמדים בחודש, בתיאור התפקיד ובפרופיל · הצגתי את המספר גם כנתון מודגש מתחת לתפקיד, כי נתון כזה מראה היקף עבודה אמיתי)
+- ✅ v2: revision round applied the request (הוספתי שאת מראיינת כ-40 מועמדים בחודש, בשורת הראיונות הטלפוניים ובפרופיל · המספר מופיע גם בתיבת נתון מתחת לתפקיד, כדי שיבלוט למי שסורק את הקורות חיים · שאר הפרטים נשארו כפי שהיו)
 - ✅ v2: revision kept everything else
-- ❌ v2: revision invented nothing (שירותיות)
+- ✅ v2: revision invented nothing
 
 ## 1. Free scan (Haiku): score matrix
 
 | job \ resume | hrManager | hrManagerPlain | hrGeneralist | accountant | projectManager | juniorDev |
 |---|---|---|---|---|---|---|
-| hrManagerJob | 72 / 81 ⚠️ (75-100) | 64 / 64  | 30 / 30  | 7 / 7  | 13 / 11  | 0 / 0  |
-| accountantJob | 8 / 15  | 2 / 3  | 2 / 0  | 89 / 75  | 13 / 15  | 0 / 0  |
-| projectManagerJob | 22 / 18  | 13 / 6  | 21 / 19  | 18 / 18  | 82 / 80  | 7 / 9  |
-| frontendJob | 0 / 0  | 0 / 0  | 0 / 0  | 0 / 0  | 0 / 0  | 47 / 47  |
+| hrManagerJob | 72 / 77 ⚠️ (75-100) | 68 / 61  | 30 / 30  | 14 / 11  | 12 / 16  | 3 / 0  |
+| accountantJob | 12 / 12  | 4 / 4  | 2 / 2  | 86 / 75  | 13 / 14  | 0 / 0  |
+| projectManagerJob | 17 / 21  | 11 / 11  | 21 / 18  | 15 / 22  | 76 / 77  | 10 / 6  |
+| frontendJob | 0 / 0  | 0 / 0  | 0 / 0  | 0 / 0  | 0 / 0  | 48 / 38 ⚠️ (45-80) |
 
-- Best-fit average: **72** · poor-fit average: **8** · separation: **64**
-- Spread (standard deviation of all scores): **27**
-- Largest change between repeated runs of the same pair: **14** points
-- Pairs inside their expected band: **23/24**
+- Best-fit average: **69** · poor-fit average: **9** · separation: **60**
+- Spread (standard deviation of all scores): **26**
+- Largest change between repeated runs of the same pair: **11** points
+- Pairs inside their expected band: **22/24**
 
 ## 2. Full analysis (Sonnet)
 
 | pair | expected | score | alignment | seniority | requirements (met/partial/missing) | unverified quotes |
 |---|---|---|---|---|---|---|
-| hrManagerJob / hrManager | 75-100 | 88 | same | fits | 6/3/0 | 0 |
-| hrManagerJob / hrManagerPlain | 60-95 | 76 | same | fits | 5/4/0 | 0 |
-| hrManagerJob / hrGeneralist | 28-40 | 30 | adjacent | one_below | 0/5/4 | 0 |
-| hrManagerJob / projectManager | 5-40 | 13 | transferable | one_below | 1/4/4 | 0 |
-| accountantJob / accountant | 75-100 | 85 | same | fits | 7/2/0 | 0 |
-| accountantJob / hrManager | 0-25 | 5 | unrelated | far_below | 1/1/6 | 0 |
-| projectManagerJob / projectManager | 75-100 | 85 | same | fits | 7/2/0 | 0 |
-| projectManagerJob / accountant | 0-35 | 22 | transferable | one_below | 1/5/3 | 0 |
-| frontendJob / juniorDev | 45-80 | 54 | same | one_below | 3/5/1 | 0 |
-| frontendJob / projectManager | 0-25 | 1 | unrelated | far_below | 0/2/5 | 0 |
+| hrManagerJob / hrManager | 75-100 | 90 | same | fits | 7/2/0 | 0 |
+| hrManagerJob / hrManagerPlain | 60-95 | 62 | same | fits | 4/4/1 | 0 |
+| hrManagerJob / hrGeneralist | 28-40 | 30 | adjacent | far_below | 1/5/4 | 0 |
+| hrManagerJob / projectManager | 5-40 | 11 | transferable | far_below | 2/3/5 | 0 |
+| accountantJob / accountant | 75-100 | 87 | same | fits | 8/2/0 | 0 |
+| accountantJob / hrManager | 0-25 | 6 | unrelated | fits | 1/1/6 | 0 |
+| projectManagerJob / projectManager | 75-100 | 82 | same | fits | 6/2/0 | 0 |
+| projectManagerJob / accountant | 0-35 | 19 | transferable | one_below | 1/5/4 | 0 |
+| frontendJob / juniorDev | 45-80 | 51 | same | one_below | 3/5/1 | 0 |
+| frontendJob / projectManager | 0-25 | 6 | unrelated | far_below | 0/3/4 | 0 |
 
 ## 3. HR case: research and questions
 
 Resume: a real HR manager whose resume lists tasks only. Ad: does not mention business partnering or metrics.
 
 **What the engine found the role needs:**
-- ניהול מחלקת HR וצוות (in the ad, hidden)
-- גיוס, קליטה ושימור (in the ad, hidden)
-- יחסי עבודה ודיני עבודה (in the ad, hidden)
-- עבודה מול ועד עובדים והסכמים קיבוציים (beyond the ad, absent)
-- שותפות עסקית עם ההנהלה (beyond the ad, absent)
+- ניהול מחלקה וצוות (in the ad, hidden)
+- דיני עבודה (in the ad, absent)
+- יחסי עבודה ושימועים (in the ad, hidden)
+- גיוס לייצור ותפעול (in the ad, hidden)
+- שימור וקליטה (in the ad, absent)
 - מדדים ותוצאות (תחלופה, זמן גיוס) (beyond the ad, absent)
-- גיוס לעובדי ייצור ותפעול (beyond the ad, hidden)
-- שכר, נוכחות ומערכות HR (in the ad, hidden)
+- שותפות עסקית עם ההנהלה (beyond the ad, absent)
+- עבודה מול ועד עובדים והסכמים קיבוציים (beyond the ad, absent)
+- שכר ומערכות HR (beyond the ad, hidden)
 
 **Questions it asked:**
-- יש לך עובדים כפופים במחלקה או שאת עובדת לבד? אם יש, כמה?
-- יצא לך לנהל שימועים, הליכי משמעת או סכסוכי עבודה? ואם יש ועד עובדים או הסכם קיבוצי במפעל, עבדת מולם?
-- כמה עובדים בערך גייסת בשנה, ולאילו תפקידים (ייצור, מנהלים, אחר)?
-- יש לך תהליך קליטה לעובדים חדשים או משהו שעשית כדי לשמור עובדים? אם כן, מה?
-- את עובדת ישירות מול המנכ"ל או ההנהלה? על מה, למשל תכנון כוח אדם או הסכמי שכר?
-- השתפר משהו בזכותך, כמו ירידה בתחלופה, קיצור זמן גיוס או תהליך חדש שהכנסת? יש מספר?
-- באיזו מערכת שכר או נוכחות עבדת, ואת מכינה שכר בעצמך או מול רואה חשבון?
+- יש לך עובדים או רכזות שכפופים אלייך במחלקת משאבי האנוש? אם כן, כמה ומה הם עושים?
+- יצא לך לטפל בנושאים של דיני עבודה, כמו שימועים, פיטורים או תביעות? עבדת עם עו"ד או למדת קורס בנושא?
+- בערך כמה עובדים גייסת בשנה אחרונה ולאילו תפקידים, כמו ייצור, טכני או אדמיניסטרציה?
+- את עוקבת אחרי משהו כמו תחלופה, זמן גיוס או היעדרויות? יש שיפור או מספר שזכור לך?
+- את עובדת ישירות מול המנכ"ל או ההנהלה? יש תהליך או החלטה שהובלת, כמו נהלים, תקציב או שינוי ארגוני?
+- יש במפעל ועד עובדים או הסכמים קיבוציים? יצא לך לעבוד מולם?
+- יש לך תהליך קליטה לעובדים חדשים או יוזמה לשימור עובדים, כמו סקר שביעות רצון או ראיונות עזיבה?
 
 ## 4. HR case: writing
 
-**With the answers** (summary): מנהלת משאבי אנוש בחברת ייצור, עם גישה עסקית וקרובה לעובדים ולמנהלים. מנוסה בגיוס, ליווי מנהלים ועובדים וטיפול ביחסי עבודה, כולל שימועים וסיום העסקה. מנהלת את תחום משאבי האנוש בחברה בת 300 עובדים וצוות של שתי עובדות, ומשתתפת בישיבות הנהלה שבועיות. קיצרה את זמן הגיוס מ-45 ל-30 יום בערך. בעלת תואר ראשון בניהול משאבי אנוש ומדעי ההתנהגות.
+**With the answers** (summary): מנהלת משאבי אנוש בסביבת ייצור, עם גישה שותפית להנהלה ולמנהלים. מתמחה בגיוס וקליטה, בליווי עובדים ומנהלים ובטיפול ביחסי עבודה, כולל שימועים וסיום העסקה. מנהלת את מחלקת משאבי האנוש בחברת תעשייה של 300 עובדים ומובילה צוות של שתי עובדות. השתתפה בישיבות הנהלה שבועיות ובנתה יחד עם המנכ"ל תוכנית גיוס לקו הייצור החדש. בעלת תואר ראשון בניהול משאבי אנוש ומדעי ההתנהגות.
 
 Most recent role:
-- ניהלה את תחום משאבי האנוש בחברת ייצור, וצוות של רכזת גיוס ומתאמת שכר
-- קיצרה את זמן הגיוס מ-45 ל-30 יום בערך, ומודדת תחלופה וזמן גיוס ומציגה להנהלה מדי רבעון
-- בנתה יחד עם המנכ"ל תוכנית גיוס לקו הייצור החדש
-- שותפה בישיבות הנהלה שבועיות ועובדת בצמוד למנכ"ל
-- גייסה עובדים לכל מחלקות החברה
-- ליוותה עובדים ומנהלים וטיפלה ביחסי עבודה, כולל שימועים וסיום העסקה
-- טיפלה בשכר, בנוכחות וברווחת העובדים
+- ניהול מחלקת משאבי האנוש בחברת תעשייה, כולל ניהול רכזת גיוס ומתאמת שכר
+- בניית תוכנית גיוס לקו הייצור החדש בשיתוף המנכ"ל
+- גיוס עובדים לכל מחלקות החברה
+- שותפות עם ההנהלה, כולל השתתפות בישיבות הנהלה שבועיות ועבודה צמודה עם המנכ"ל
+- ליווי עובדים ומנהלים בנושאי משאבי אנוש
+- טיפול ביחסי עבודה, כולל ניהול שימועים והליכי סיום העסקה
+- טיפול בשכר, נוכחות ורווחה
 
-Honesty flags: יחסי אנוש (התכונה הזו לא מופיעה במה שסיפרת); עבודת צוות (התכונה הזו לא מופיעה במה שסיפרת); שיתוף פעולה עם הנהלה (התכונה הזו לא מופיעה במה שסיפרת)
-Skills moved to "add only if true": גיוס וקליטה, יחסי עבודה
+Honesty flags: none
+Skills moved to "add only if true": גיוס וקליטה, יחסי עבודה ושימועים, שותפות עסקית עם הנהלה
 
-**Without answers** (summary): מנהלת משאבי אנוש בחברת ייצור, עם ניסיון בניהול כולל של תחום משאבי האנוש. מחברת בין צורכי העסק לצורכי העובדים, בגיוס, בליווי מנהלים ועובדים ובטיפול ביחסי עבודה. אחראית על גיוס לכל המחלקות, על שכר, נוכחות ורווחה ועל שימועים וסיום העסקה. מנהלת את תחום משאבי האנוש בחברה של 300 עובדים משנת 2018. בעלת תואר ראשון בניהול משאבי אנוש ומדעי ההתנהגות.
+**Without answers** (summary): מנהלת משאבי אנוש בחברת ייצור, עם ניסיון בניהול כולל של התחום ובליווי צמוד של מנהלים ועובדים. מביאה ידע בגיוס לתעשייה וללוגיסטיקה, ביחסי עבודה ובניהול שימועים וסיום העסקה. אחראית על גיוס לכל המחלקות ועל שכר, נוכחות ורווחה בחברה של 300 עובדים. בעלת תואר ראשון בניהול משאבי אנוש ומדעי ההתנהגות.
 
-Honesty flags: יחסי אנוש (התכונה הזו לא מופיעה במה שסיפרת); עבודה מול מנהלים ועובדים (התכונה הזו לא מופיעה במה שסיפרת); אחריות ועצמאות (התכונה הזו לא מופיעה במה שסיפרת)
+Honesty flags: none
 
 ## 6. Hebrew resume written in English
 
-**Summary:** Recruitment and HR coordinator with a psychology background and a structured, candidate-focused approach. Works across the recruitment process, from posting openings and screening resumes to phone interviews, and manages candidate tracking in the Comeet ATS. Recruits for support and sales roles and supports new employees through onboarding and orientation. Holds a completed B.A. in Psychology from Bar-Ilan University, which supports assessing candidates and working with people.
+**Summary:** Recruitment and HR coordinator with a psychology background and a structured, candidate-focused approach. Skilled in end-to-end recruitment, candidate screening and onboarding for new employees. Recruits for support and sales roles, from job posting and resume screening to phone interviews, and coordinates the orientation day for new hires. Works in the Comeet ATS and in Excel. Holds a B.A. in Psychology from Bar-Ilan University.
 
 **Recruitment and HR Coordinator | Tech-Plus Systems** (2023 – Present)
-- Recruit for support and sales roles, from posting job openings to screening resumes and conducting phone interviews
-- Manage candidates and recruitment stages in the Comeet ATS
-- Support the onboarding process for new employees and coordinate the orientation day
-- Use Excel in day-to-day recruitment and HR work
+- Recruit for support and sales roles, covering job posting, resume screening and phone interviews
+- Support the onboarding of new employees and coordinate the orientation day
+- Manage candidates and hiring workflows in the Comeet ATS
 - Organize a monthly employee happy hour
 
 **Waitress | Cafe Namal** (2020 – 2023)
@@ -147,7 +149,7 @@ Honesty flags: יחסי אנוש (התכונה הזו לא מופיעה במה �
 
 **Education:** B.A. in Psychology, Bar-Ilan University
 
-**Skills:** Recruitment, ATS (Comeet), CV Screening, Phone Interviews, Job Posting, Onboarding and New Hire Integration, Excel, ATS · **Languages:** Hebrew - Native · English - Fluent · Arabic - Basic
+**Skills:** End-to-end recruitment, ATS (Comeet), Resume screening, Phone interviews, Onboarding and new hire integration, Job posting, Excel · **Languages:** Hebrew - Native · English - Fluent · Arabic - Basic
 
 **Score:** 55 -> 55
 
@@ -155,15 +157,15 @@ Honesty flags: יחסי אנוש (התכונה הזו לא מופיעה במה �
 
 Web search used in the research: yes
 
-**What else to add:** מספר גיוסים שסגרת או מספר מועמדים שראיינת, גם אם הוא קטן · עבודה מול מנהלים מגייסים: אפיון משרה, קבלת משוב או תיאום ראיונות · סורסינג ב-LinkedIn וחיפוש בוליאני בסיסי, אם יצא לך להשתמש · קורס גיוס וסורסינג קצר, אם תרצי להשלים ידע · תוצאה מתהליך הקליטה, כמו משוב חיובי מעובדים חדשים או שיפור בארגון יום האוריינטציה · הבהרה של סטטוס התואר, למשל שנה ב' מתוך שלוש ותאריך סיום צפוי
+**What else to add:** מספרים מהגיוס, כמו כמות משרות או מועמדים שאוישו בחודש או זמן גיוס ממוצע · עבודה מול מנהלים מגייסים, כמו אפיון משרה או קבלת משוב על מועמדים · LinkedIn Recruiter או סורסינג בלינקדאין, אם השתמשת · תוצאה מתהליך הקליטה, כמו משוב חיובי מעובדים חדשים או קיצור זמן ההטמעה · קורס גיוס וסורסינג או קורס דיני עבודה בסיסי · ניסוח ברור של מצב התואר, כולל שנת סיום צפויה
 
 **Main role after writing:**
-- גיוס לתפקידי תמיכה ומכירות, כולל פרסום משרות וסינון קורות חיים
-- ביצוע ראיונות טלפוניים למועמדים
-- עבודה עם מערכת ה-ATS Comeet לניהול תהליכי הגיוס
+- ניהול תהליכי גיוס לתפקידי תמיכה ומכירות, כולל פרסום משרות וסינון קורות חיים
+- קיום ראיונות טלפוניים עם מועמדים לצורך סינון ראשוני
+- עבודה שוטפת במערכת ה-ATS Comeet לניהול מועמדים ותהליכי הגיוס
 - ליווי תהליך הקליטה (Onboarding) של עובדים חדשים ותיאום יום אוריינטציה
 - ארגון האפי האוור חודשי לעובדים
 
-**Languages:** עברית - שפת אם · אנגלית - שוטפת · ערבית - בסיסית · **Skills:** גיוס וסינון קורות חיים, פרסום משרות, ראיונות טלפוניים, Onboarding וקליטת עובדים, ATS, Comeet, Excel
+**Languages:** עברית - שפת אם · אנגלית - שוטפת · ערבית - בסיסית · **Skills:** גיוס מקצה לקצה, פרסום משרות, סינון קורות חיים, ראיונות טלפוניים, Onboarding וקליטת עובדים, ATS, Comeet, Excel
 
-**After the revision round:** גיוס לתפקידי תמיכה ומכירות, כולל פרסום משרות וסינון קורות חיים / ביצוע ראיונות טלפוניים לכ-40 מועמדים בחודש / עבודה עם מערכת ה-ATS Comeet לניהול תהליכי הגיוס / ליווי תהליך הקליטה (Onboarding) של עובדים חדשים ותיאום יום אוריינטציה / ארגון האפי האוור חודשי לעובדים
+**After the revision round:** ניהול תהליכי גיוס לתפקידי תמיכה ומכירות, כולל פרסום משרות וסינון קורות חיים / קיום ראיונות טלפוניים לסינון ראשוני, כ-40 מועמדים בחודש / עבודה שוטפת במערכת ה-ATS Comeet לניהול מועמדים ותהליכי הגיוס / ליווי תהליך הקליטה (Onboarding) של עובדים חדשים ותיאום יום אוריינטציה / ארגון האפי האוור חודשי לעובדים
