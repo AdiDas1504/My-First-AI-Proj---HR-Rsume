@@ -18,16 +18,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!(await takeRateLimit(`revise:user:${user.id}`, 20, 60))) {
       throw new UserError("הרבה סבבי תיקונים ברצף. אפשר לערוך ידנית, או לנסות שוב בעוד שעה.", 429);
     }
-    const r = await reviseResume(doc.resume, instruction, doc.sourceResumeText, doc.analysis.jobTitle);
+    const r = await reviseResume(doc.resume, instruction, doc.sourceResumeText, doc.analysis.jobTitle, doc.analysis);
     await store.updateDocument({
       ...doc,
       resume: r.resume,
+      analysis: r.scoreAfter !== null ? { ...doc.analysis, scoreAfter: r.scoreAfter } : doc.analysis,
       honestyFlags: r.honestyFlags,
       changeLog: [...doc.changeLog, ...r.changeLog],
       sourceResumeText: r.source,
       updatedAt: new Date().toISOString(),
     });
-    return Response.json({ ok: true, resume: r.resume, honestyFlags: r.honestyFlags, changeLog: r.changeLog });
+    return Response.json({ ok: true, resume: r.resume, honestyFlags: r.honestyFlags, changeLog: r.changeLog, scoreAfter: r.scoreAfter });
   } catch (err) {
     return errorResponse(err);
   }

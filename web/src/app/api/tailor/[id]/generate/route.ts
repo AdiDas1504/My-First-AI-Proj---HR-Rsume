@@ -1,15 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { answersToSource, runTailor } from "@/lib/ai";
+import { writeTailoredResume } from "@/lib/tailor-pipeline";
 import { errorResponse, UserError } from "@/lib/errors";
 import { requireActivePlan } from "@/lib/guards";
-import { checkHonesty, dropUnsupportedSkills } from "@/lib/honesty";
-import { applyCorrections, correctionsToSource, keepEverything, normalizeLanguages, sameItem, verifiableFields } from "@/lib/resume-facts";
-import type { Correction } from "@/lib/types";
 import { takeRateLimit } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
 
-export const maxDuration = 180;
+export const maxDuration = 300;
 
 const bodySchema = z.object({
   answers: z.record(z.string(), z.string().max(1500)).default({}),
@@ -53,65 +50,27 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       answers.push({ topic: sug.text, question: `האם יש לך: ${sug.text}?`, answer: v.trim() });
     }
 
-    // Corrections only for details we actually showed; ids from the client are not trusted beyond that.
-    const fields = new Map((a.profile ? verifiableFields(a.profile) : []).map((f) => [f.id, f]));
-    const fixes = Object.fromEntries(Object.entries(body.fixes).filter(([fid, v]) => fields.has(fid) && v.trim() !== fields.get(fid)!.value));
-    const corrections: Correction[] = Object.entries(fixes).map(([fid, v]) => {
-      const f = fields.get(fid)!;
-      return { fieldId: fid, label: `${f.group} · ${f.label}`, original: f.value, value: v.trim() };
-    });
-    const fixed = a.profile ? applyCorrections(a.profile, fixes) : null;
-    const approvedSkills: string[] = [];
-    for (const raw of body.skills) {
-      const skill = raw.trim();
-      if (skill && !approvedSkills.some((x) => sameItem(x, skill))) approvedSkills.push(skill);
-    }
-
-    const out = await runTailor(session.resumeText, session.job, session.language, {
+    const w = await writeTailoredResume({
+      resumeText: session.resumeText,
+      job: session.job,
+      language: session.language,
       analysis: a,
       answers,
-      profile: fixed?.profile ?? null,
-      corrections,
-      approvedSkills,
+      fixes: body.fixes,
+      skills: body.skills,
     });
-    // The honesty check accepts facts from the resume AND from what the candidate told us.
-    const source = [
-      session.resumeText,
-      answersToSource(answers),
-      correctionsToSource(corrections),
-      approvedSkills.length ? `כישורים שהמועמד אישר: ${approvedSkills.join(", ")}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-    const checked = dropUnsupportedSkills(out.resume, source);
-    const dropped = checked.dropped;
-    let resume = checked.resume;
-    const changeLog = [...out.changeLog];
-    if (fixed) {
-      // Iron rule: nothing the candidate wrote is deleted.
-      const kept = keepEverything(resume, fixed.profile, { removed: fixed.removed, extraSkills: approvedSkills });
-      resume = kept.resume;
-      if (kept.restored.length) changeLog.push(`החזרנו פריטים שכתבת ושלא נכנסו בטיוטה: ${kept.restored.join(", ")}`);
-      const own = [...fixed.profile.skills, ...approvedSkills];
-      const added = resume.skills.filter((x) => !own.some((o) => sameItem(o, x)));
-      if (added.length) changeLog.push(`הוספנו כישורים שמתאימים לתפקיד ונשענים על הניסיון שלך: ${added.join(", ")}. אפשר להסיר בעריכה.`);
-    }
-    resume = { ...resume, languages: normalizeLanguages(resume.languages, resume.language) };
-    const addOnlyIfTrue = [
-      ...out.addOnlyIfTrue,
-      ...dropped.map((skill) => ({ requirement: skill, suggestion: "הוצאנו את זה מרשימת הכישורים כי לא מצאנו לזה בסיס בקורות החיים או בתשובות. אם זה נכון, אפשר להחזיר בעריכה." })),
-    ];
+    const { resume, changeLog, addOnlyIfTrue, source, scoreAfter, fixes, approvedSkills } = w;
     const now = new Date().toISOString();
     const docId = randomUUID();
     await store.createDocument({
       id: docId,
       userId: user.id,
       title: [a.jobTitle, a.company].filter(Boolean).join(" · ") || "משרה",
-      analysis: { ...a, language: resume.language },
+      analysis: { ...a, language: resume.language, ...(scoreAfter !== null ? { scoreAfter } : {}) },
       resume,
       addOnlyIfTrue,
       changeLog,
-      honestyFlags: checkHonesty(resume, source),
+      honestyFlags: w.honestyFlags,
       sourceResumeText: source,
       coverLetter: null,
       createdAt: now,

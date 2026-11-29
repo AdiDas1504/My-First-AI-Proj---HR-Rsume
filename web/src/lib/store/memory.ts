@@ -168,7 +168,7 @@ export class MemoryStore implements Store {
         title: d.title,
         createdAt: d.createdAt,
         updatedAt: d.updatedAt,
-        score: d.analysis.score,
+        score: d.analysis.scoreAfter ?? d.analysis.score,
         company: d.analysis.company,
       }));
   }

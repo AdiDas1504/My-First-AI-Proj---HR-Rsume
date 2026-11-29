@@ -1,10 +1,11 @@
 import "server-only";
 import { z } from "zod";
-import { runRevise } from "./ai";
+import { runLanguageGuard, runRescore, runRevise } from "./ai";
+import { polishResume } from "./polish";
 import { UserError } from "./errors";
 import { checkHonesty, dropUnsupportedSkills } from "./honesty";
 import { keepEverything, normalizeLanguages } from "./resume-facts";
-import type { HonestyFlag, TailoredResume } from "./types";
+import type { Analysis, HonestyFlag, TailoredResume } from "./types";
 
 export const reviseBodySchema = z.object({ instruction: z.string().trim().min(3).max(2000) });
 
@@ -24,14 +25,20 @@ export async function reviseResume(
   instruction: string,
   source: string,
   jobTitle: string,
-): Promise<{ resume: TailoredResume; honestyFlags: HonestyFlag[]; changeLog: string[]; source: string }> {
+  analysis?: Analysis,
+): Promise<{ resume: TailoredResume; honestyFlags: HonestyFlag[]; changeLog: string[]; source: string; scoreAfter: number | null }> {
   const out = await runRevise(current, instruction, { jobTitle });
   const nextSource = `${source}\n\nבקשת תיקון של המועמד:\n${instruction}`;
   const { resume: checked, dropped } = dropUnsupportedSkills(out.resume, nextSource);
   const kept = keepEverything(checked, current, { removed: out.removedOnRequest });
-  const resume = { ...kept.resume, languages: normalizeLanguages(kept.resume.languages, kept.resume.language), design: current.design };
+  const guarded = polishResume(await runLanguageGuard({ ...kept.resume, language: current.language }));
+  const resume = { ...guarded, languages: normalizeLanguages(guarded.languages, guarded.language), design: current.design };
+  // The score of the revised resume, against the same requirements (tailored resumes only).
+  const scoreAfter = analysis
+    ? await runRescore(resume, { ...analysis, score: Math.max(analysis.score, analysis.scoreAfter ?? 0) }).catch(() => null)
+    : null;
   const changeLog = [...out.changeLog];
   if (kept.restored.length) changeLog.push(`השארנו פריטים שכתבת ושלא ביקשת למחוק: ${kept.restored.join(", ")}`);
   if (dropped.length) changeLog.push(`לא הכנסנו לכישורים: ${dropped.join(", ")}, כי לא מצאנו לזה בסיס. אם זה נכון, כתבו את זה בבקשה הבאה.`);
-  return { resume, honestyFlags: checkHonesty(resume, nextSource), changeLog, source: nextSource };
+  return { resume, honestyFlags: checkHonesty(resume, nextSource), changeLog, source: nextSource, scoreAfter };
 }

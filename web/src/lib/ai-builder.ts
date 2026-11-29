@@ -1,7 +1,20 @@
 import "server-only";
 import { z } from "zod";
 import { config, demo } from "./config";
-import { HONESTY_RULES, KEEP_ALL_RULE, LANGUAGE_RULE, RESUME_STYLE, USER_VOICE, callTool, resumeJsonSchema, resumeSchema } from "./ai";
+import {
+  HONESTY_RULES,
+  HUMAN_STYLE,
+  KEEP_ALL_RULE,
+  LANGUAGE_RULE,
+  RESUME_STYLE,
+  TRANSLATION_RULES,
+  USER_VOICE,
+  callTool,
+  resumeJsonSchema,
+  resumeSchema,
+  runLanguageGuard,
+} from "./ai";
+import { polishResume } from "./polish";
 import { normalizeLanguages } from "./resume-facts";
 import { assembleResume, emptyAnswers, emptyRole } from "./builder";
 import type { BuilderAnswers, BuilderRole, TailoredResume } from "./types";
@@ -207,6 +220,10 @@ ${RESUME_STYLE}
 ${LANGUAGE_RULE}
 
 ${KEEP_ALL_RULE}
+
+${HUMAN_STYLE}
+
+${TRANSLATION_RULES}
 - Every number, employer, title, date, tool, degree and certification must appear in the answers or original resume. If they gave no result, write the responsibility well; do not invent one.
 - The summary is built only from their real experience, framed for the target role.
 - Keep dates exactly as given. Translate faithfully if the source language differs; translation adds nothing.
@@ -229,7 +246,8 @@ ${KEEP_ALL_RULE}
     schema: z.object({ resume: resumeSchema, notes: z.array(z.string()).default([]) }),
   });
   const code = answers.target.language;
-  return { resume: { ...out.resume, language: code, languages: normalizeLanguages(out.resume.languages, code) }, notes: out.notes.slice(0, 5) };
+  const resume = polishResume(await runLanguageGuard({ ...out.resume, language: code }));
+  return { resume: { ...resume, languages: normalizeLanguages(resume.languages, code) }, notes: out.notes.slice(0, 5) };
 }
 
 /* ---------------- demo (no API key) ---------------- */

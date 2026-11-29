@@ -1,0 +1,123 @@
+import "server-only";
+import { answersToSource, resolveLanguage, runLanguageGuard, runRescore, runTailor, runTranslateProfile, type CandidateAnswer } from "./ai";
+import { resumeToText } from "./builder";
+import type { JobInput } from "./extract";
+import { checkHonesty, dropUnsupportedSkills, newNumbers } from "./honesty";
+import { polishResume } from "./polish";
+import { applyCorrections, correctionsToSource, keepEverything, normalizeLanguages, sameItem, verifiableFields } from "./resume-facts";
+import type { AddOnlyIfTrue, Analysis, Correction, HonestyFlag, TailoredResume } from "./types";
+
+export type WriteInput = {
+  resumeText: string;
+  job: JobInput;
+  language: "auto" | "he" | "en";
+  analysis: Analysis;
+  /** Answers to the questions and to "what else is worth adding". */
+  answers: CandidateAnswer[];
+  /** Details the candidate marked as wrong: field id -> the correct value ("" = remove). */
+  fixes: Record<string, string>;
+  /** Skills the candidate approved or added. */
+  skills: string[];
+};
+
+export type WriteOutput = {
+  resume: TailoredResume;
+  changeLog: string[];
+  addOnlyIfTrue: AddOnlyIfTrue[];
+  honestyFlags: HonestyFlag[];
+  /** Everything the candidate gave us, for later honesty checks. */
+  source: string;
+  scoreAfter: number | null;
+  fixes: Record<string, string>;
+  approvedSkills: string[];
+  /** The confirmed details in the resume's language (for tests). */
+  details: TailoredResume | null;
+};
+
+/**
+ * Writes the tailored resume, from the candidate's confirmed details to the
+ * final check. Shared by the site and the quality evaluation, so both run the
+ * same steps:
+ * 1. apply the candidate's corrections to the details they confirmed;
+ * 2. adapt the details to the resume's language (a bilingual writer, not word for word);
+ * 3. write; 4. drop skills with no basis; 5. put back anything the candidate wrote;
+ * 6. make sure one language only and no machine-looking marks; 7. score the new resume.
+ */
+export async function writeTailoredResume(input: WriteInput): Promise<WriteOutput> {
+  const a = input.analysis;
+  const answers = input.answers;
+  // Corrections only for details we actually showed; ids from the client are not trusted beyond that.
+  const fields = new Map((a.profile ? verifiableFields(a.profile) : []).map((f) => [f.id, f]));
+  const fixes = Object.fromEntries(Object.entries(input.fixes).filter(([fid, v]) => fields.has(fid) && v.trim() !== fields.get(fid)!.value));
+  const corrections: Correction[] = Object.entries(fixes).map(([fid, v]) => {
+    const f = fields.get(fid)!;
+    return { fieldId: fid, label: `${f.group} · ${f.label}`, original: f.value, value: v.trim() };
+  });
+  const fixed = a.profile ? applyCorrections(a.profile, fixes) : null;
+  const approvedSkills: string[] = [];
+  for (const raw of input.skills) {
+    const skill = raw.trim();
+    if (skill && !approvedSkills.some((x) => sameItem(x, skill))) approvedSkills.push(skill);
+  }
+
+  // One language from start to finish: the confirmed details are adapted to the
+  // resume's language first, so the writer and the "never delete" check agree.
+  const lang = resolveLanguage(input.language, input.job, a);
+  const details = fixed ? await runTranslateProfile(fixed.profile, lang) : null;
+  const out = await runTailor(input.resumeText, input.job, lang, {
+    analysis: a,
+    answers,
+    profile: details,
+    corrections,
+    approvedSkills,
+  });
+  // The honesty check accepts facts from the resume AND from what the candidate told us
+  // (answers, corrections, approved skills and the details they confirmed).
+  const base = [
+    input.resumeText,
+    answersToSource(answers),
+    correctionsToSource(corrections),
+    approvedSkills.length ? `כישורים שהמועמד אישר: ${approvedSkills.join(", ")}` : "",
+    fixed ? `פרטים שהמועמד אישר:\n${resumeToText(fixed.profile)}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  // The adapted details count as the candidate's too, unless the adaptation brought in a new number.
+  const adapted = details && details !== fixed?.profile ? resumeToText(details) : "";
+  const source = adapted && newNumbers(adapted, base).length === 0 ? `${base}\n\n${adapted}` : base;
+  const checked = dropUnsupportedSkills(out.resume, source);
+  const dropped = checked.dropped;
+  let resume = checked.resume;
+  const changeLog = [...out.changeLog];
+  if (details) {
+    // Iron rule: nothing the candidate wrote is deleted.
+    const kept = keepEverything(resume, details, { removed: fixed!.removed, extraSkills: approvedSkills });
+    resume = kept.resume;
+    if (kept.restored.length) changeLog.push(`החזרנו פריטים שכתבת ושלא נכנסו בטיוטה: ${kept.restored.join(", ")}`);
+    const own = [...details.skills, ...fixed!.profile.skills, ...approvedSkills];
+    const added = resume.skills.filter((x) => !own.some((o) => sameItem(o, x)));
+    if (added.length) changeLog.push(`הוספנו כישורים שמתאימים לתפקיד ונשענים על הניסיון שלך: ${added.join(", ")}. אפשר להסיר בעריכה.`);
+  }
+  resume = polishResume(await runLanguageGuard({ ...resume, language: lang }));
+  resume = { ...resume, languages: normalizeLanguages(resume.languages, resume.language) };
+  const scoreAfter = await runRescore(resume, a).catch((err) => {
+    console.error("Re-score failed", (err as Error).message);
+    return null;
+  });
+  const addOnlyIfTrue = [
+    ...out.addOnlyIfTrue,
+    ...dropped.map((skill) => ({ requirement: skill, suggestion: "הוצאנו את זה מרשימת הכישורים כי לא מצאנו לזה בסיס בקורות החיים או בתשובות. אם זה נכון, אפשר להחזיר בעריכה." })),
+  ];
+
+  return {
+    resume,
+    changeLog,
+    addOnlyIfTrue,
+    honestyFlags: checkHonesty(resume, source),
+    source,
+    scoreAfter,
+    fixes,
+    approvedSkills,
+    details,
+  };
+}

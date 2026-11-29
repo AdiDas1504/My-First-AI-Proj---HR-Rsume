@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { HonestyFlag, ResumeDesign, TailorDocument, TailoredResume } from "@/lib/types";
 import { designOf } from "@/lib/resume-design";
 import { DesignPicker } from "./design-picker";
+import { HonestyFlags } from "./honesty-flags";
 import { RevisePanel } from "./revise-panel";
 import { ResumePreview } from "./resume-preview";
 import { ScoreRing } from "./score-ring";
@@ -29,6 +30,7 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
   const [editing, setEditing] = useState(false);
   const [designing, setDesigning] = useState(false);
   const [changeLog, setChangeLog] = useState<string[]>(doc.changeLog);
+  const [scoreAfter, setScoreAfter] = useState<number | null>(doc.analysis.scoreAfter ?? null);
   const [letter, setLetter] = useState(doc.coverLetter ?? "");
   const [letterBusy, setLetterBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -113,10 +115,15 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
 
       <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-5">
-          <ScoreRing score={a.score} size="sm" />
+          <ScoreRing score={scoreAfter ?? a.score} size="sm" />
           <div>
             <h1 className="text-3xl md:text-4xl">{a.jobTitle}</h1>
             {a.company && <p className="text-lg text-muted">{a.company}</p>}
+            {scoreAfter !== null && scoreAfter > a.score && (
+              <p className="mt-1 text-sm font-semibold text-forest">
+                ההתאמה עלתה מ-{a.score} ל-{scoreAfter} אחרי הכתיבה
+              </p>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2 lg:flex-nowrap">
@@ -132,21 +139,7 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
         <strong>זו טיוטה שנוצרה בעזרת AI.</strong> קראו כל שורה לפני השליחה. בדקו שכל פרט נכון ומדויק ותקנו בעריכה את מה שלא.
       </p>
 
-      {flags.length > 0 && (
-        <section aria-labelledby="flags-title" className="mt-6 rounded-2xl border border-danger/30 bg-danger-soft p-5 md:p-6">
-          <h2 id="flags-title" className="font-sans text-lg font-bold text-danger">
-            בדיקת יושר: {flags.length} פרטים לבדיקה לפני שליחה
-          </h2>
-          <p className="mt-1 text-[0.95rem]">הפרטים האלה לא נמצאו בקורות החיים המקוריים. ודאו שהם נכונים, או ערכו אותם.</p>
-          <ul className="mt-3 space-y-1.5">
-            {flags.map((f, i) => (
-              <li key={i} className="text-[0.95rem]">
-                <span className="font-semibold">{f.field}:</span> <span dir="auto">“{f.value}”</span> · {f.reason}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <HonestyFlags flags={flags} source="resume" />
 
       <div role="tablist" aria-label="חלקי הגרסה" className="mt-8 inline-flex gap-1 rounded-full bg-card p-1 shadow-soft">
         {tabs.map((t) => (
@@ -205,6 +198,7 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
                 setResume({ ...data.resume, design: resume.design });
                 setFlags(data.honestyFlags);
                 setChangeLog((c) => [...c, ...data.changeLog]);
+                if (typeof data.scoreAfter === "number") setScoreAfter(data.scoreAfter);
                 setStatus("קורות החיים עודכנו לפי הבקשה שלך.");
               }}
             />
@@ -276,7 +270,13 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
       {/* ---------- report ---------- */}
       <div id="panel-report" role="tabpanel" aria-labelledby="tab-report" hidden={tab !== "report"} className="mt-6 space-y-5">
         <div className="card p-7">
-          <ScoreRing score={a.score} />
+          <ScoreRing score={scoreAfter ?? a.score} />
+          {scoreAfter !== null && (
+            <p className="mt-3 text-muted">
+              לפני הכתיבה: {a.score} · קורות החיים החדשים: {scoreAfter}. הציון עולה רק על מה שקורות החיים מראים עכשיו באמת, מהניסיון שלך,
+              מהתשובות ומהתיקונים.
+            </p>
+          )}
           <FitChips analysis={a} />
           <p className="mt-5 max-w-3xl text-lg">{a.summary}</p>
           {a.strengths.length > 0 && (
