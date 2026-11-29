@@ -193,9 +193,20 @@ async function main() {
       if (q) {
         used.add(q.id);
         answers.push({ topic: q.topic, question: q.question, answer });
+        return;
+      }
+      // The same topic may come as an idea in "what else is worth adding"; the candidate answers it there.
+      const sug = (analysis.suggestions ?? []).find((x) => !used.has(x.id) && topicOf[n].test(`${x.text} ${x.why}`));
+      if (sug) {
+        used.add(sug.id);
+        answers.push({ topic: sug.text, question: `האם יש לך: ${sug.text}?`, answer });
       }
     });
-    check("HR case: asked about business partnering, metrics and team management", answers.length === HR_CASE.answers.length, `${answers.length}/${HR_CASE.answers.length} matched`);
+    check(
+      "HR case: asked (or suggested) business partnering, metrics and team management",
+      answers.length === HR_CASE.answers.length,
+      `${answers.length}/${HR_CASE.answers.length} matched`,
+    );
 
     const lang = "auto" as const;
     const withAnswers = await retry(() => runTailor(RESUMES[HR_CASE.resume], job(HR_CASE.job), lang, { analysis, answers }), "tailor with answers");
