@@ -110,6 +110,11 @@ export function checkHonesty(resume: TailoredResume, sourceText: string): Honest
     }
     checkNumbers(`${where} · תאריכים`, `${e.start} ${e.end}`);
     e.bullets.forEach((b, j) => checkNumbers(`${where} · שורה ${j + 1}`, b));
+    (e.highlights ?? []).forEach((h) => checkNumbers(`${where} · נתונים`, `${h.value} ${h.label}`));
+    if (e.companyNote) {
+      checkNumbers(`${where} · תיאור החברה`, e.companyNote);
+      if (sameLanguage) checkPhrase(`${where} · תיאור החברה`, e.companyNote, "התיאור הזה של החברה לא מופיע במה שסיפרת");
+    }
   });
 
   resume.education.forEach((e, i) => {
@@ -119,7 +124,15 @@ export function checkHonesty(resume: TailoredResume, sourceText: string): Honest
       checkPhrase(`${where} · תואר`, e.degree, "התואר הזה לא מופיע בקורות החיים המקוריים");
     }
     checkNumbers(`${where} · תאריכים`, `${e.start} ${e.end} ${e.details}`);
+    if (e.honors) {
+      checkNumbers(`${where} · הצטיינות`, e.honors);
+      if (sameLanguage) checkPhrase(`${where} · הצטיינות`, e.honors, "ההצטיינות הזו לא מופיעה בקורות החיים המקוריים");
+    }
   });
+  if (resume.unique) checkNumbers("פרט ייחודי", resume.unique);
+  if (sameLanguage) {
+    for (const q of resume.personalSkills ?? []) checkPhrase("כישורים אישיים", q, "התכונה הזו לא מופיעה במה שסיפרת");
+  }
 
   for (const skill of resume.skills) {
     // Latin-script skill names (tools, technologies) stay in English in Hebrew

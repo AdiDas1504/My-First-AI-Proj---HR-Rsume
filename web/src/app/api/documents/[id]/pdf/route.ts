@@ -1,5 +1,6 @@
 import { errorResponse, UserError } from "@/lib/errors";
 import { requireUser } from "@/lib/guards";
+import { resumeFileName } from "@/lib/file-name";
 import { pdfFileName, pdfResponse, renderPrintPagePdf } from "@/lib/pdf";
 import { takeRateLimit } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
@@ -21,7 +22,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       cookie: req.headers.get("cookie") ?? "",
       authorization: req.headers.get("authorization"),
     });
-    return pdfResponse(pdf, pdfFileName(`${doc.resume.fullName} - ${doc.analysis.jobTitle}`));
+    return pdfResponse(pdf, pdfFileName(resumeFileName(doc.resume)));
   } catch (err) {
     return errorResponse(err);
   }

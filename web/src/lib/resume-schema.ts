@@ -20,13 +20,17 @@ export const resumeEditSchema = z.object({
         bullets: z.array(s).max(15),
         military: z.boolean().optional(),
         scope: s.optional(),
+        companyNote: s.optional(),
+        highlights: z.array(z.object({ value: s, label: s })).max(3).optional(),
       }),
     )
     .max(20),
-  education: z.array(z.object({ degree: s, institution: s, start: s, end: s, details: s, status: s.optional() })).max(10),
+  education: z.array(z.object({ degree: s, institution: s, start: s, end: s, details: s, status: s.optional(), honors: s.optional() })).max(10),
   skills: z.array(s).max(60),
   languages: z.array(s).max(15),
   certifications: z.array(s).max(30),
+  personalSkills: z.array(s).max(10).optional(),
+  unique: s.optional(),
   design: z
     .object({
       theme: z.enum(["classic", "modern", "minimal", "burgundy", "charcoal", "teal"]),

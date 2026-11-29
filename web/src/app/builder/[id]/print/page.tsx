@@ -6,8 +6,16 @@ import { PrintButton } from "@/components/print-button";
 import { ResumePreview } from "@/components/resume-preview";
 import { getCurrentUser } from "@/lib/session";
 import { getStore } from "@/lib/store";
+import { resumeFileName } from "@/lib/file-name";
 
-export const metadata: Metadata = { title: "PDF", robots: { index: false } };
+/** The PDF's title (its metadata) is the same name as on the resume and in the file name. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const user = await getCurrentUser();
+  const item = user ? await getStore().getDraft(user.id, id) : null;
+  const resume = item?.resume;
+  return { title: { absolute: resume ? resumeFileName(resume) : "Resume" }, robots: { index: false } };
+}
 
 export default async function BuilderPrintPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

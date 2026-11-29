@@ -10,6 +10,7 @@ import {
   TRANSLATION_RULES,
   USER_VOICE,
   callTool,
+  callToolFull,
   resumeJsonSchema,
   resumeSchema,
   runLanguageGuard,
@@ -208,12 +209,15 @@ export async function runBuild(
 ): Promise<{ resume: TailoredResume; notes: string[] }> {
   if (demo.ai) return { resume: assembleResume(answers), notes: ["מצב הדגמה: קורות החיים הורכבו מהתשובות כמו שהן, בלי ניסוח מקצועי."] };
   const lang = answers.target.language === "en" ? "English" : "Hebrew";
-  const out = await callTool({
+  // No posting here: a short web search on what recruiters look for in the target role guides what to lead with.
+  const { data: out } = await callToolFull({
     model: config.modelTailor,
-    maxTokens: 7000,
+    maxTokens: 9000,
+    webSearches: 2,
     system: `${BUILDER_RULES}
 
 Task: write a complete, professional, ready-to-send resume in ${lang} from the person's answers${sourceResumeText ? " and their original resume" : ""}, aimed at their target role.
+- There is no job posting: decide what matters most for the target role from what recruiters for it look for (search the web for it) and from the person's background.
 - Turn their own words and follow-up answers into strong, concise achievement bullets (action + what + result/scale when they gave one), most relevant first.
 ${RESUME_STYLE}
 

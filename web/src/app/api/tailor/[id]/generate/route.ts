@@ -66,7 +66,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       id: docId,
       userId: user.id,
       title: [a.jobTitle, a.company].filter(Boolean).join(" · ") || "משרה",
-      analysis: { ...a, language: resume.language, ...(scoreAfter !== null ? { scoreAfter } : {}) },
+      analysis: {
+        ...a,
+        language: resume.language,
+        ...(scoreAfter !== null ? { scoreAfter } : {}),
+        ...(w.keywordsAfter !== null ? { keywordsAfter: w.keywordsAfter } : {}),
+      },
       resume,
       addOnlyIfTrue,
       changeLog,

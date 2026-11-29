@@ -17,8 +17,8 @@ import { isMilitary, splitSkills } from "./resume-layout";
  */
 
 const LABELS = {
-  he: { summary: "על עצמי", experience: "ניסיון תעסוקתי", military: "שירות צבאי", education: "השכלה", skills: "כישורים", tools: "כלים מקצועיים", languages: "שפות", certifications: "הסמכות", present: "היום" },
-  en: { summary: "Profile", experience: "Experience", military: "Military Service", education: "Education", skills: "Skills", tools: "Tools", languages: "Languages", certifications: "Certifications", present: "Present" },
+  he: { summary: "על עצמי", experience: "ניסיון תעסוקתי", military: "שירות צבאי", education: "השכלה", skills: "כישורים מקצועיים", personal: "כישורים אישיים", tools: "כלים", languages: "שפות", certifications: "הסמכות", unique: "עוד עליי", present: "היום" },
+  en: { summary: "Profile", experience: "Experience", military: "Military Service", education: "Education", skills: "Professional Skills", personal: "Personal Skills", tools: "Tools", languages: "Languages", certifications: "Certifications", unique: "Beyond Work", present: "Present" },
 };
 
 const FOREST = "1F4D3A";
@@ -61,7 +61,7 @@ export async function buildResumeDocx(r: TailoredResume): Promise<Buffer> {
     });
 
   const dates = (start: string, end: string) =>
-    [start, end || (start ? L.present : "")].filter(Boolean).join(" – ");
+    [start, end || (start ? L.present : "")].filter(Boolean).join(" - ");
 
   const children: Paragraph[] = [];
 
@@ -88,8 +88,11 @@ export async function buildResumeDocx(r: TailoredResume): Promise<Buffer> {
     for (const e of items) {
       const titleLine = [e.title, e.organization].filter(Boolean).join(" | ");
       children.push(para([run(titleLine, { bold: true })], { spacing: { before: 120, after: 20 } }));
-      const meta = [dates(e.start, e.end), e.location, e.scope].filter(Boolean).join(" · ");
-      if (meta) children.push(para([run(meta, { color: "555555", size: 19, sizeComplexScript: 19, italics: true })]));
+      const meta = [dates(e.start, e.end), e.companyNote, e.location, e.scope].filter(Boolean).join(" | ");
+      if (meta) children.push(para([run(meta, { color: "555555", size: 19, sizeComplexScript: 19 })]));
+      if (e.highlights?.length) {
+        children.push(para([run(e.highlights.map((h) => `${h.value} ${h.label}`).join("  |  "), { bold: true, color: FOREST })]));
+      }
       e.bullets.forEach((b) => children.push(bullet(b)));
     }
   };
@@ -101,21 +104,27 @@ export async function buildResumeDocx(r: TailoredResume): Promise<Buffer> {
     for (const e of r.education) {
       children.push(para([run([e.degree, e.institution].filter(Boolean).join(" | "), { bold: true })], { spacing: { before: 80, after: 20 } }));
       const status = e.status && !/הושלם|סיימתי|completed|graduated/i.test(e.status) ? e.status : "";
-      const meta = [dates(e.start, e.end), status, e.details].filter(Boolean).join(" · ");
+      const meta = [dates(e.start, e.end), status, e.details].filter(Boolean).join(" | ");
       if (meta) children.push(para([run(meta, { color: "555555", size: 19, sizeComplexScript: 19 })]));
+      if (e.honors) children.push(para([run(e.honors, { bold: true, color: FOREST })]));
     }
   }
 
   const listSection = (label: string, items: string[]) => {
     if (!items.length) return;
     children.push(heading(label));
-    children.push(para([run(items.join(" · "))]));
+    children.push(para([run(items.join(", "))]));
   };
   const split = splitSkills(r.skills, r.language);
   listSection(L.skills, split.skills);
+  listSection(L.personal, r.personalSkills ?? []);
   listSection(L.tools, split.tools);
   listSection(L.certifications, r.certifications);
   listSection(L.languages, r.languages);
+  if (r.unique) {
+    children.push(heading(L.unique));
+    children.push(para([run(r.unique)]));
+  }
 
   const doc = new Document({
     creator: "JobFit",

@@ -7,7 +7,7 @@ import type { Requirement } from "./types";
  */
 
 
-function tokens(text: string): string[] {
+export function tokens(text: string): string[] {
   return text
     .toLowerCase()
     .replace(/[״"׳']/g, "")
@@ -17,7 +17,7 @@ function tokens(text: string): string[] {
 }
 
 /** The word as written and without a 1- or 2-letter Hebrew prefix (ו, ה, ב, ל, מ, ש, כ). */
-function forms(t: string): string[] {
+export function forms(t: string): string[] {
   const out = [t];
   if (/^[א-ת]+$/.test(t)) {
     for (const n of [1, 2]) if (t.length - n >= 2 && /^[והבכלמש]+$/.test(t.slice(0, n))) out.push(t.slice(n));

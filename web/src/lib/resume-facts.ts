@@ -38,7 +38,7 @@ export function parseLanguage(entry: string): { name: string; level: LanguageLev
 }
 
 export function formatLanguage(name: string, level: LanguageLevel | null, lang: "he" | "en"): string {
-  return level ? `${name} – ${LEVEL_LABEL[lang][level]}` : name;
+  return level ? `${name} - ${LEVEL_LABEL[lang][level]}` : name;
 }
 
 /** Writes every language with one of the four allowed levels (or none, if none was given). */
@@ -53,13 +53,15 @@ export function normalizeLanguages(languages: string[], lang: "he" | "en"): stri
 
 export type VerifiableField = {
   id: string;
+  /** The entry it belongs to ("exp-0", "edu-1"); for a single item (skill, language, certification) its own id. */
+  groupId: string;
   /** Section heading, e.g. the role's title and company. */
   group: string;
   label: string;
   value: string;
 };
 
-const range = (a: string, b: string) => [a, b || (a ? "היום" : "")].filter(Boolean).join(" – ");
+const range = (a: string, b: string) => [a, b || (a ? "היום" : "")].filter(Boolean).join(" - ");
 
 /**
  * Every detail of the resume that the writer will rely on, in a stable order
@@ -70,7 +72,10 @@ const range = (a: string, b: string) => [a, b || (a ? "היום" : "")].filter(B
 export function verifiableFields(p: TailoredResume): VerifiableField[] {
   const out: VerifiableField[] = [];
   const add = (id: string, group: string, label: string, value: string) => {
-    if (value && value.trim()) out.push({ id, group, label, value: value.trim() });
+    if (value && value.trim()) {
+      const groupId = id.match(/^(exp-\d+|edu-\d+)/)?.[1] ?? (/^(skill|lang|cert)-\d+$/.test(id) ? id : "personal");
+      out.push({ id, groupId, group, label, value: value.trim() });
+    }
   };
   add("name", "פרטים אישיים", "שם", p.fullName);
   add("email", "פרטים אישיים", "אימייל", p.contact.email);
@@ -120,7 +125,13 @@ export function applyCorrections(
   const p: TailoredResume = structuredClone(profile);
   const removed: string[] = [];
   const known = new Map(verifiableFields(profile).map((f) => [f.id, f]));
+  const dropped = new Set<string>();
   for (const [id, raw] of Object.entries(fixes)) {
+    // A whole role or study the candidate chose to remove.
+    if (/^(exp|edu)-\d+$/.test(id) && !raw.trim()) {
+      dropped.add(id);
+      continue;
+    }
     if (!known.has(id)) continue;
     const v = raw.trim();
     if (id === "name") p.fullName = v;
@@ -161,16 +172,25 @@ export function applyCorrections(
   p.languages = normalizeLanguages(p.languages.filter(Boolean), p.language);
   p.certifications = p.certifications.filter(Boolean);
   p.experience = p.experience.filter((e, i) => {
-    const gone = !e.title && !e.organization;
+    const gone = dropped.has(`exp-${i}`) || (!e.title && !e.organization);
     if (gone) removed.push([profile.experience[i].title, profile.experience[i].organization].filter(Boolean).join(" | "));
     return !gone;
   });
   p.education = p.education.filter((e, i) => {
-    const gone = !e.degree && !e.institution;
+    const gone = dropped.has(`edu-${i}`) || (!e.degree && !e.institution);
     if (gone) removed.push([profile.education[i].degree, profile.education[i].institution].filter(Boolean).join(" | "));
     return !gone;
   });
   return { profile: p, removed: removed.filter(Boolean) };
+}
+
+/** Ids the candidate may send: every detail, and every whole role or study (to remove it). */
+export function knownDetailIds(p: TailoredResume): Set<string> {
+  return new Set([
+    ...verifiableFields(p).map((f) => f.id),
+    ...p.experience.map((_, i) => `exp-${i}`),
+    ...p.education.map((_, i) => `edu-${i}`),
+  ]);
 }
 
 /** The corrections as plain text: candidate facts for the writer and the honesty check. */
@@ -208,8 +228,10 @@ export function keepEverything(
 
   const keepList = (field: "skills" | "certifications", wanted: string[]) => {
     const list = out[field].filter((x) => !isRemoved(x));
+    // A trait the writer moved to the personal qualities is still there.
+    const elsewhere = field === "skills" ? (out.personalSkills ?? []) : [];
     for (const item of wanted) {
-      if (!item.trim() || isRemoved(item) || list.some((x) => sameItem(x, item))) continue;
+      if (!item.trim() || isRemoved(item) || [...list, ...elsewhere].some((x) => sameItem(x, item))) continue;
       list.push(item);
       restored.push(item);
     }

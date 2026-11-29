@@ -5,11 +5,12 @@ import { useEffect } from "react";
 const MM = 96 / 25.4;
 const PAGE_W = 210;
 const PAGE_H = 297;
-const MIN_ZOOM = 0.8;
+// Body text is 10.5pt; never below about 9pt (the guidelines), so length is fixed by shortening, not shrinking.
+const MIN_ZOOM = 0.86;
 
 /**
  * Keeps a resume on one A4 page when it is only a little too long: shrinks the
- * whole page evenly (never below 80%) instead of spilling onto a second page.
+ * whole page evenly (never below 86%, about 9pt text) instead of spilling onto a second page.
  * Longer resumes keep their size and run onto full extra pages, with the
  * sidebar color reaching the bottom of the last page.
  * Sets body[data-fit-ready] when done (the PDF renderer waits for it).
