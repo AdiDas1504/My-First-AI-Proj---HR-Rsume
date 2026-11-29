@@ -38,6 +38,8 @@ export type WriteInput = {
   fixes: Record<string, string>;
   /** Skills the candidate approved or added. */
   skills: string[];
+  /** Personal qualities the candidate approved. */
+  personal?: string[];
 };
 
 export type WriteOutput = {
@@ -110,12 +112,17 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
   const toAdapt = approvedSkills.filter(wrongScript);
   const adaptedSkills = toAdapt.length ? await runTranslateItems(toAdapt, lang).catch(() => null) : null;
   const skillsInLang = approvedSkills.map((x) => (adaptedSkills && toAdapt.includes(x) ? adaptedSkills[toAdapt.indexOf(x)] : x));
+  const personalRaw = [...new Set((input.personal ?? []).map((x) => x.trim()).filter(Boolean))].slice(0, 8);
+  const personalToAdapt = personalRaw.filter(wrongScript);
+  const adaptedPersonal = personalToAdapt.length ? await runTranslateItems(personalToAdapt, lang).catch(() => null) : null;
+  const personalInLang = personalRaw.map((x) => (adaptedPersonal && personalToAdapt.includes(x) ? adaptedPersonal[personalToAdapt.indexOf(x)] : x));
   const out = await runTailor(input.resumeText, input.job, lang, {
     analysis: a,
     answers,
     profile: details,
     corrections,
     approvedSkills: skillsInLang,
+    approvedPersonal: personalInLang,
   });
   // The honesty check accepts facts from the resume AND from what the candidate told us
   // (answers, corrections, approved skills and the details they confirmed).
@@ -124,6 +131,7 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
     answersToSource(answers),
     correctionsToSource(corrections),
     approvedSkills.length ? `כישורים שהמועמד אישר: ${[...new Set([...approvedSkills, ...skillsInLang])].join(", ")}` : "",
+    personalRaw.length ? `תכונות שהמועמד אישר: ${[...new Set([...personalRaw, ...personalInLang])].join(", ")}` : "",
     fixed ? `פרטים שהמועמד אישר:\n${resumeToText(fixed.profile)}` : "",
   ]
     .filter(Boolean)
@@ -137,7 +145,7 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
   const changeLog = [...out.changeLog];
   if (details) {
     // Iron rule: nothing the candidate wrote is deleted.
-    const kept = keepEverything(resume, details, { removed: fixed!.removed, extraSkills: skillsInLang });
+    const kept = keepEverything(resume, details, { removed: fixed!.removed, extraSkills: skillsInLang, extraPersonal: personalInLang });
     resume = kept.resume;
     if (kept.restored.length) changeLog.push(`החזרנו פריטים שכתבת ושלא נכנסו בטיוטה: ${kept.restored.join(", ")}`);
     const own = [...details.skills, ...fixed!.profile.skills, ...approvedSkills, ...skillsInLang];

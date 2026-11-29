@@ -238,7 +238,7 @@ Resume style (one page, two columns: a sidebar for contact, education, skills, l
 - Use the posting's own keywords for what the candidate really did (e.g. "employee relations", "performance management", "onboarding") in the profile, the experience and the skills, so every central requirement that the facts support gets at least one line. A requirement with no support gets the closest real experience, never an invented one.
 - companyNote: a 2-5 word description of the company only when the facts describe it. Location exactly as the candidate worked (e.g. "Shift4, Israel" for work in Israel with global teams).
 - Education: the official degree name; the specialization in details; honors actually received in honors, in the same wording as in the profile; related programs (e.g. a mentoring program) inside their degree's details, not as separate entries.
-- Skills: professional skills (the posting's keywords that the facts support) and tools in skills, about 6-10 short items, not a long filler list. Up to 5 personal qualities in personalSkills, chosen for this role and supported by the facts.
+- Skills: professional skills (the posting's keywords that the facts support) and tools in skills, about 6-10 short items, not a long filler list. personalSkills: up to 5 personal qualities, only ones the candidate listed or approved (in <approved_personal_skills> when given); never infer qualities on your own. Empty if there are none.
 - unique: one short memorable sentence only when the facts give something notable (e.g. "Professional ballroom dancer with world championship titles").
 - headline: always an empty string. Mark military or national service with military: true.
 - Dates as "Month YYYY" or "YYYY", consistently; an ongoing role has an empty end.
@@ -413,7 +413,14 @@ const analyzeSchema = z.object({
     )
     .default([]),
   skillSuggestions: z
-    .array(z.object({ skill: z.string(), basis: z.enum(["resume", "role"]).catch("role"), why: z.string().default("") }))
+    .array(
+      z.object({
+        skill: z.string(),
+        basis: z.enum(["resume", "role"]).catch("role"),
+        why: z.string().default(""),
+        kind: z.enum(["professional", "personal"]).catch("professional"),
+      }),
+    )
     .default([]),
   writingPlan: z
     .array(z.object({ item: z.string(), level: z.enum(["expand", "brief"]).catch("brief"), why: z.string().default("") }))
@@ -434,6 +441,7 @@ Role research. This is what makes the result sharp instead of generic: a hiring 
   kind: "experience" | "achievement" | "tool" | "certification" | "other"; text: the suggestion itself, e.g. "תוצאה מדידה מתהליך הקליטה, כמו ירידה בעזיבות בחודשים הראשונים" or "קורס דיני עבודה"; why: one short sentence on why employers look for it.
 - skillSuggestions: 6-12 skills for the resume's skills section that matter for this role, written in the language of the resume that will be written (given in <output_language>; if none is given, the job posting's language), in the profession's standard terms (e.g. "גיוס והשמה", "קליטת עובדים", "Onboarding", "Excel"). Do not repeat skills the resume already lists, and never suggest a language (languages have their own section).
   basis: "resume" = the resume clearly shows this skill in practice even though it is not listed as a skill (e.g. the resume describes running interviews -> "ראיונות עבודה"); "role" = typical for the role but not shown in the resume (the candidate adds it only if true). why: Hebrew, a few words.
+  Also add 3-5 personal qualities that recruiters look for in this role, with kind "personal" (e.g. for HR: "דיסקרטיות", "יחסי אנוש", "סדר וארגון"); basis "resume" when the resume's facts show it, else "role". Professional skills and tools have kind "professional".
 - writingPlan: for each role and main area in the resume, decide how much space it gets in THIS resume, based on the posting, the role research and what hiring managers for this role check. "expand" = central to this job: write it with detail, scope and results; "brief" = real but less relevant: one short factual line, never removed. Example for an HR recruiter: onboarding -> expand; recruiting and interviews -> expand; organizing a happy hour -> brief. item: Hebrew, the role or area as it appears in the resume; why: a few words.
 - keywords: 12-20 terms that an applicant tracking system (ATS) or a recruiter would search for in resumes for this posting, copied as written in the posting and in its language, 1-3 words each: professional skills, tools and systems, domains, methods and the job title. No generic words ("motivated", "team player") and no years of experience.
 `.trim();
@@ -564,8 +572,13 @@ Task: analyze the fit between the resume and the job, research what the role rea
             type: "array",
             items: {
               type: "object",
-              properties: { skill: str, basis: { type: "string", enum: ["resume", "role"] }, why: str },
-              required: ["skill", "basis", "why"],
+              properties: {
+                skill: str,
+                basis: { type: "string", enum: ["resume", "role"] },
+                why: str,
+                kind: { type: "string", enum: ["professional", "personal"] },
+              },
+              required: ["skill", "basis", "why", "kind"],
             },
           },
           writingPlan: {
@@ -627,7 +640,10 @@ function finishAnalysis(out: z.infer<typeof analyzeSchema> & { searches?: number
       seniority: out.seniority,
       insights,
       suggestions: out.suggestions.slice(0, 6).map((x, n) => ({ id: `s${n + 1}`, ...x })),
-      skillSuggestions: dedupe(out.skillSuggestions, (x) => x.skill).slice(0, 12),
+      skillSuggestions: [
+        ...dedupe(out.skillSuggestions.filter((x) => x.kind !== "personal"), (x) => x.skill).slice(0, 12),
+        ...dedupe(out.skillSuggestions.filter((x) => x.kind === "personal"), (x) => x.skill).slice(0, 5),
+      ],
       writingPlan: out.writingPlan.slice(0, 16),
       keywords: dedupe(out.keywords, (x) => x).slice(0, 24),
       keywordsBefore: keywordMatch(out.keywords, resumeText).percent,
@@ -883,6 +899,8 @@ export type TailorPrep = {
   corrections?: Correction[];
   /** Skills the candidate approved or added on the skills step. */
   approvedSkills?: string[];
+  /** Personal qualities the candidate approved. */
+  approvedPersonal?: string[];
 };
 
 export const LANGUAGE_RULE =
@@ -944,6 +962,12 @@ export async function runTailor(
   });
   if (approved.length) {
     content.push({ type: "text", text: `<approved_skills>\nThe candidate confirmed they have these skills: ${JSON.stringify(approved)}\n</approved_skills>` });
+  }
+  if (prep.approvedPersonal?.length) {
+    content.push({
+      type: "text",
+      text: `<approved_personal_skills>\nPersonal qualities the candidate confirmed: ${JSON.stringify(prep.approvedPersonal)}\n</approved_personal_skills>`,
+    });
   }
 
   const out = await callTool({

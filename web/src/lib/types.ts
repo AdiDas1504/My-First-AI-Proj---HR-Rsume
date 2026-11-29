@@ -66,7 +66,7 @@ export type AddSuggestion = {
   why: string;
 };
 
-export type SkillSuggestion = { skill: string; basis: "resume" | "role"; why: string };
+export type SkillSuggestion = { skill: string; basis: "resume" | "role"; why: string; kind?: "professional" | "personal" };
 
 /** A detail the candidate marked as wrong. An empty value means "remove it". */
 export type Correction = { fieldId: string; label: string; original: string; value: string };

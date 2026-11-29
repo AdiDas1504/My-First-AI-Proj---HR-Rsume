@@ -251,7 +251,7 @@ async function main() {
   }
 
   /** The checklist from the owner's resume guidelines (docs: CV_Guidelines). */
-  function guidelineChecks(tag: string, r: TailoredResume, profile: TailoredResume, analysis: Analysis, keywordsAfter: number | null) {
+  function guidelineChecks(tag: string, r: TailoredResume, profile: TailoredResume, analysis: Analysis, keywordsAfter: number | null, sameLanguageAsPosting = true) {
     const cols = estimateColumns(r);
     check(`${tag}: fits one page (estimated)`, cols.side <= 297 && cols.main <= 297, `sidebar ${cols.side}mm · main ${cols.main}mm of 297`);
     const repeated = r.experience.flatMap((e) => {
@@ -266,7 +266,10 @@ async function main() {
     const employers = profile.experience.map((e) => e.organization).filter((o) => o.length > 2);
     const named = employers.filter((o) => r.summary.includes(o) || (r.language === "en" && /Tech-Plus|Café Namal/i.test(r.summary)));
     check(`${tag}: no employer names in the profile`, named.length === 0, named.join(", "));
-    check(`${tag}: ATS keywords rose`, keywordsAfter !== null && keywordsAfter >= (analysis.keywordsBefore ?? 0), `${analysis.keywordsBefore}% -> ${keywordsAfter}%`);
+    // Keywords are matched literally, so they are compared only when the resume is in the posting's language.
+    if (sameLanguageAsPosting) check(`${tag}: ATS keywords rose`, keywordsAfter !== null && keywordsAfter >= (analysis.keywordsBefore ?? 0), `${analysis.keywordsBefore}% -> ${keywordsAfter}%`);
+    const personal = r.personalSkills ?? [];
+    check(`${tag}: personal qualities only approved ones (5 at most)`, personal.length <= 5, personal.join(", "));
   }
 
   /* ---------- 5. engine v2: check details, research, skills, expand/compress, keep all, revise ---------- */
@@ -284,9 +287,12 @@ async function main() {
     const plan = analysis.writingPlan ?? [];
     const level = (re: RegExp) => plan.find((p) => re.test(p.item))?.level;
     check("v2: 'what else to add' has 3+ ideas", (analysis.suggestions ?? []).length >= 3, `${(analysis.suggestions ?? []).length}`);
+    const pro = (analysis.skillSuggestions ?? []).filter((x) => x.kind !== "personal");
     check("v2: 4+ skills matched to the role, none already listed",
-      (analysis.skillSuggestions ?? []).length >= 4 && !(analysis.skillSuggestions ?? []).some((x) => profile.skills.some((s) => sameItem(s, x.skill))),
-      (analysis.skillSuggestions ?? []).map((x) => `${x.skill} (${x.basis})`).join(", "));
+      pro.length >= 4 && !pro.some((x) => profile.skills.some((s) => sameItem(s, x.skill))),
+      pro.map((x) => `${x.skill} (${x.basis})`).join(", "));
+    const pers = (analysis.skillSuggestions ?? []).filter((x) => x.kind === "personal");
+    check("v2: 3-5 personal qualities offered for approval", pers.length >= 3 && pers.length <= 5, pers.map((x) => `${x.skill} (${x.basis})`).join(", "));
     check("v2: plan expands recruiting/onboarding and keeps happy hour brief",
       level(/האפי|happy/i) !== "expand" && [level(/גיוס|recruit/i), level(/קליטה|onboard/i)].includes("expand"),
       plan.map((p) => `${p.item}: ${p.level}`).join(" · "));
@@ -305,11 +311,12 @@ async function main() {
     check("v2: recommends removing the matriculation certificate (there is a degree)", notes.some((n) => n.kind === "remove" && n.id === matricId), notes.map((n) => `${n.id} ${n.kind}: ${n.reason}`).join(" · "));
     check("v2: flags the student title as maybe out of date", notes.some((n) => n.kind === "outdated" && /^exp-0/.test(n.id)), "");
     for (const n of notes) if (n.kind === "remove") fixes[n.id] = "";
-    const approvedSkills = (analysis.skillSuggestions ?? []).filter((x) => x.basis === "resume").map((x) => x.skill);
+    const approvedSkills = (analysis.skillSuggestions ?? []).filter((x) => x.basis === "resume" && x.kind !== "personal").map((x) => x.skill);
+    const approvedPersonal = (analysis.skillSuggestions ?? []).filter((x) => x.basis === "resume" && x.kind === "personal").map((x) => x.skill);
     // Exactly what the site runs when the candidate presses "write".
     const write = (language: "he" | "en") =>
       retry(
-        () => writeTailoredResume({ resumeText: V2_CASE.resume, job: vjob, language, analysis: { ...analysis, profile }, answers: [], fixes, skills: approvedSkills }),
+        () => writeTailoredResume({ resumeText: V2_CASE.resume, job: vjob, language, analysis: { ...analysis, profile }, answers: [], fixes, skills: approvedSkills, personal: approvedPersonal }),
         `v2 write ${language}`,
       );
     const w = await write("he");
@@ -350,7 +357,7 @@ async function main() {
     check("en: no flags", en.honestyFlags.length === 0, en.honestyFlags.map((f) => `${f.field}: ${f.value}`).join(", "));
     const enSentences = [en.resume.summary, ...en.resume.experience.flatMap((e) => e.bullets)].join("\n");
     check("en: no machine-looking marks", !MARKS.test(enSentences), (enSentences.match(/.{0,20}(?:[~;—·]|\d\s*–\s*\d).{0,20}/g) ?? []).join(" | "));
-    guidelineChecks("en", en.resume, fixed.profile, analysis, en.keywordsAfter);
+    guidelineChecks("en", en.resume, fixed.profile, analysis, en.keywordsAfter, false);
     check("en: languages in English with the four levels", en.resume.languages.every((l) => /\s[–-]\s(Native|Fluent|Professional|Basic)$/.test(l)), en.resume.languages.join(" | "));
     lines.push(
       `## 6. Hebrew resume written in English`,

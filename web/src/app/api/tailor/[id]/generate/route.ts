@@ -16,6 +16,8 @@ const bodySchema = z.object({
   fixes: z.record(z.string(), z.string().max(1500)).default({}),
   /** Skills the candidate approved or added. */
   skills: z.array(z.string().max(80)).max(40).default([]),
+  /** Personal qualities the candidate approved. */
+  personal: z.array(z.string().max(80)).max(10).default([]),
 });
 
 /** Step 2 of tailoring: write the resume using the analysis and the candidate's answers. */
@@ -58,6 +60,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       answers,
       fixes: body.fixes,
       skills: body.skills,
+      personal: body.personal,
     });
     const { resume, changeLog, addOnlyIfTrue, source, scoreAfter, fixes, approvedSkills } = w;
     const now = new Date().toISOString();
@@ -90,6 +93,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         ...Object.fromEntries(extras.map(([sid, v]) => [`extra:${sid}`, v.trim()])),
         ...Object.fromEntries(Object.entries(fixes).map(([fid, v]) => [`fix:${fid}`, v.trim()])),
         ...Object.fromEntries(approvedSkills.map((x, n) => [`skill:${n}`, x])),
+        ...Object.fromEntries(body.personal.map((x, n) => [`personal:${n}`, x])),
       },
       documentId: docId,
       updatedAt: now,

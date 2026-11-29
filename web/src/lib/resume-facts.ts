@@ -207,7 +207,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").tri
 export const sameItem = (a: string, b: string) => {
   const x = norm(a);
   const y = norm(b);
-  return x === y || (x.length > 3 && y.length > 3 && (x.includes(y) || y.includes(x)));
+  return x === y || (x.length >= 3 && y.length >= 3 && (x.includes(y) || y.includes(x)));
 };
 
 /**
@@ -219,7 +219,7 @@ export const sameItem = (a: string, b: string) => {
 export function keepEverything(
   result: TailoredResume,
   original: TailoredResume,
-  opts: { removed?: string[]; extraSkills?: string[] } = {},
+  opts: { removed?: string[]; extraSkills?: string[]; extraPersonal?: string[] } = {},
 ): { resume: TailoredResume; restored: string[] } {
   const removed = opts.removed ?? [];
   const isRemoved = (v: string) => removed.some((r) => sameItem(r, v));
@@ -239,6 +239,14 @@ export function keepEverything(
   };
   keepList("skills", [...original.skills, ...(opts.extraSkills ?? [])]);
   keepList("certifications", original.certifications);
+  // Personal qualities the candidate listed or approved stay too.
+  const personal = [...(out.personalSkills ?? [])].filter((x) => !isRemoved(x));
+  for (const q of [...(original.personalSkills ?? []), ...(opts.extraPersonal ?? [])]) {
+    if (!q.trim() || isRemoved(q) || [...personal, ...out.skills].some((x) => sameItem(x, q))) continue;
+    personal.push(q);
+    restored.push(q);
+  }
+  out.personalSkills = personal;
 
   const langs = out.languages.filter((x) => !isRemoved(x));
   for (const l of original.languages) {
