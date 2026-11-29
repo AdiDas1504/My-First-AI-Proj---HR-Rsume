@@ -13,7 +13,7 @@ import { resumeToText } from "./builder";
 import type { JobInput } from "./extract";
 import { checkHonesty, dropUnsupportedSkills, newNumbers } from "./honesty";
 import { polishResume } from "./polish";
-import { applyCorrections, correctionsToSource, keepEverything, normalizeLanguages, sameItem, verifiableFields } from "./resume-facts";
+import { applyCorrections, correctionsToSource, keepEverything, normalizeLanguages, parseLanguage, sameItem, verifiableFields } from "./resume-facts";
 import type { AddOnlyIfTrue, Analysis, Correction, HonestyFlag, TailoredResume } from "./types";
 
 export type WriteInput = {
@@ -57,6 +57,12 @@ export function dedupeSkills(skills: string[]): string[] {
   const out: string[] = [];
   for (const x of skills) if (x.trim() && !out.some((y) => sameItem(y, x))) out.push(x);
   return out;
+}
+
+/** A language ("English, advanced") belongs in the languages section, not in the skills. */
+export function withoutLanguages(skills: string[], languages: string[]): string[] {
+  const names = languages.map((l) => parseLanguage(l).name.toLowerCase()).filter((n) => n.length > 2);
+  return skills.filter((x) => !names.some((n) => x.toLowerCase().startsWith(n)));
 }
 
 export async function writeTailoredResume(input: WriteInput): Promise<WriteOutput> {
@@ -120,7 +126,11 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
     if (added.length) changeLog.push(`הוספנו כישורים שמתאימים לתפקיד ונשענים על הניסיון שלך: ${added.join(", ")}. אפשר להסיר בעריכה.`);
   }
   resume = polishResume(await runLanguageGuard({ ...resume, language: lang }));
-  resume = { ...resume, skills: dedupeSkills(resume.skills), languages: normalizeLanguages(resume.languages, resume.language) };
+  resume = {
+    ...resume,
+    skills: withoutLanguages(dedupeSkills(resume.skills), resume.languages),
+    languages: normalizeLanguages(resume.languages, resume.language),
+  };
   const scoreAfter = await runRescore(resume, a).catch((err) => {
     console.error("Re-score failed", (err as Error).message);
     return null;
