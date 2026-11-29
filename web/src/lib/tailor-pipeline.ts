@@ -1,5 +1,14 @@
 import "server-only";
-import { answersToSource, resolveLanguage, runLanguageGuard, runRescore, runTailor, runTranslateProfile, type CandidateAnswer } from "./ai";
+import {
+  answersToSource,
+  resolveLanguage,
+  runLanguageGuard,
+  runRescore,
+  runTailor,
+  runTranslateItems,
+  runTranslateProfile,
+  type CandidateAnswer,
+} from "./ai";
 import { resumeToText } from "./builder";
 import type { JobInput } from "./extract";
 import { checkHonesty, dropUnsupportedSkills, newNumbers } from "./honesty";
@@ -43,6 +52,13 @@ export type WriteOutput = {
  * 3. write; 4. drop skills with no basis; 5. put back anything the candidate wrote;
  * 6. make sure one language only and no machine-looking marks; 7. score the new resume.
  */
+/** One entry per skill: "Phone interviews" and "Phone Interviews" are the same skill. */
+export function dedupeSkills(skills: string[]): string[] {
+  const out: string[] = [];
+  for (const x of skills) if (x.trim() && !out.some((y) => sameItem(y, x))) out.push(x);
+  return out;
+}
+
 export async function writeTailoredResume(input: WriteInput): Promise<WriteOutput> {
   const a = input.analysis;
   const answers = input.answers;
@@ -64,12 +80,17 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
   // resume's language first, so the writer and the "never delete" check agree.
   const lang = resolveLanguage(input.language, input.job, a);
   const details = fixed ? await runTranslateProfile(fixed.profile, lang) : null;
+  // Skills the candidate approved or typed in the other language are adapted too, so they are not added twice.
+  const wrongScript = (x: string) => (lang === "en" ? /[\u0590-\u05FF]/.test(x) : !/[\u0590-\u05FF]/.test(x) && /\s/.test(x));
+  const toAdapt = approvedSkills.filter(wrongScript);
+  const adaptedSkills = toAdapt.length ? await runTranslateItems(toAdapt, lang).catch(() => null) : null;
+  const skillsInLang = approvedSkills.map((x) => (adaptedSkills && toAdapt.includes(x) ? adaptedSkills[toAdapt.indexOf(x)] : x));
   const out = await runTailor(input.resumeText, input.job, lang, {
     analysis: a,
     answers,
     profile: details,
     corrections,
-    approvedSkills,
+    approvedSkills: skillsInLang,
   });
   // The honesty check accepts facts from the resume AND from what the candidate told us
   // (answers, corrections, approved skills and the details they confirmed).
@@ -77,7 +98,7 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
     input.resumeText,
     answersToSource(answers),
     correctionsToSource(corrections),
-    approvedSkills.length ? `כישורים שהמועמד אישר: ${approvedSkills.join(", ")}` : "",
+    approvedSkills.length ? `כישורים שהמועמד אישר: ${[...new Set([...approvedSkills, ...skillsInLang])].join(", ")}` : "",
     fixed ? `פרטים שהמועמד אישר:\n${resumeToText(fixed.profile)}` : "",
   ]
     .filter(Boolean)
@@ -91,15 +112,15 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
   const changeLog = [...out.changeLog];
   if (details) {
     // Iron rule: nothing the candidate wrote is deleted.
-    const kept = keepEverything(resume, details, { removed: fixed!.removed, extraSkills: approvedSkills });
+    const kept = keepEverything(resume, details, { removed: fixed!.removed, extraSkills: skillsInLang });
     resume = kept.resume;
     if (kept.restored.length) changeLog.push(`החזרנו פריטים שכתבת ושלא נכנסו בטיוטה: ${kept.restored.join(", ")}`);
-    const own = [...details.skills, ...fixed!.profile.skills, ...approvedSkills];
+    const own = [...details.skills, ...fixed!.profile.skills, ...approvedSkills, ...skillsInLang];
     const added = resume.skills.filter((x) => !own.some((o) => sameItem(o, x)));
     if (added.length) changeLog.push(`הוספנו כישורים שמתאימים לתפקיד ונשענים על הניסיון שלך: ${added.join(", ")}. אפשר להסיר בעריכה.`);
   }
   resume = polishResume(await runLanguageGuard({ ...resume, language: lang }));
-  resume = { ...resume, languages: normalizeLanguages(resume.languages, resume.language) };
+  resume = { ...resume, skills: dedupeSkills(resume.skills), languages: normalizeLanguages(resume.languages, resume.language) };
   const scoreAfter = await runRescore(resume, a).catch((err) => {
     console.error("Re-score failed", (err as Error).message);
     return null;
