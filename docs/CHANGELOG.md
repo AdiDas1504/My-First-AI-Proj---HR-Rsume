@@ -46,6 +46,14 @@ Future work not implemented yet.
 - Accessibility toolbar, keyboard support, screen-reader status messages.
 - Demo mode for local runs; production guard that blocks demo login codes and demo payments.
 - Unit tests for pricing, quotas, phone parsing and the honesty check.
+- **Focused skills, no high school next to a degree, one page that really works (owner feedback).**
+  - Skills: one section of 4-6 skills chosen for the job (no separate personal or tools lists), capped in code. Extra skills are no longer put back automatically (an exception to "never delete", at the owner's request); the change list says which skills were chosen. Up to 6 can be chosen on the skills step.
+  - Education: with an academic degree, high school and matriculation are pre-marked for removal on the details step (the candidate can keep them); a program merged into its degree counts as kept, so it is not added back as a separate entry.
+  - One page: the shortening has hard limits (profile about 60 words, main role 6 bullets, others 3, older roles 1) and up to three rounds; the "shorten to one page" button also drops high school next to a degree. On the resume that did not fit, the sidebar estimate drops from 332mm to 206mm.
+  - Key figures show the number only ("150", not "about 150").
+  - Header menu: "התאמה למשרה" (the free check for visitors, a new tailoring for members); footer link too.
+  - The writer never computes a number from the candidate's figures ("from 45 to 30 days" stays that, never "by 15 days"); one entry per skill regardless of word order; an item that packs two skills is split.
+  - Eval: a fictional long resume must fit one page with no role or number lost (sidebar 332mm to 228mm, main 299mm to 260mm); skills 4-6 in one list; no high school next to a degree. Real Claude: 61/62 in the full run (the miss was a computed number, now fixed), then 51/51 on the writing checks.
 - **Resume guidelines from the owner: concise one-page writing, removal rubric, ATS keywords, new layout.**
   - *Free scan:* no promised score. The headline names the requirements the candidate has but the resume does not show today; a second number shows the share of the posting's ATS keywords found in the resume. The document shows the keyword match before and after writing (compared only when the resume is in the posting's language).
   - *Details step rubric:* the engine recommends what is worth removing (a matriculation certificate next to a degree, generic skills, unrelated old courses) and flags details that may be out of date ("student", a past graduation year). The candidate chooses: keep, change (keep and edit) or remove. Nothing is removed unless chosen.

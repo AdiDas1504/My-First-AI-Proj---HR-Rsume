@@ -1,4 +1,3 @@
-import { splitSkills } from "./resume-layout";
 import type { TailoredResume } from "./types";
 
 /**
@@ -46,10 +45,8 @@ export function estimateColumns(r: TailoredResume): { side: number; main: number
       if (e.honors) side += lines(e.honors, CPL_SIDE * 1.1) * 4.8;
     }
   }
-  const { skills, tools } = splitSkills(r.skills, r.language);
-  for (const group of [skills, r.personalSkills ?? [], tools]) {
-    if (group.length) side += section + lines(group.join(", "), CPL_SIDE * 1.05) * 5.2;
-  }
+  const skills = [...r.skills, ...(r.personalSkills ?? [])];
+  if (skills.length) side += section + lines(skills.join(", "), CPL_SIDE * 1.05) * 5.2;
   for (const list of [r.certifications, r.languages]) {
     if (list.length) side += section + list.reduce((t, x) => t + lines(x, CPL_SIDE * 0.9) * LINE, 0) + 1.05 * (list.length - 1);
   }

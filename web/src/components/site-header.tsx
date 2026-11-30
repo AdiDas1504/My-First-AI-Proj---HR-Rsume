@@ -3,15 +3,20 @@ import { getCurrentUser } from "@/lib/session";
 import { Wordmark } from "./logo";
 import { MobileNav } from "./mobile-nav";
 
-const NAV = [
-  { href: "/#how", label: "איך זה עובד" },
-  { href: "/builder", label: "בניית קורות חיים" },
-  { href: "/pricing", label: "מחירים" },
-  { href: "/#faq", label: "שאלות נפוצות" },
-];
+/** The three things the site does, then pricing and questions. Tailoring starts with the free check for visitors. */
+function navFor(loggedIn: boolean) {
+  return [
+    { href: "/#how", label: "איך זה עובד" },
+    { href: loggedIn ? "/app/new" : "/scan", label: "התאמה למשרה" },
+    { href: "/builder", label: "בניית קורות חיים" },
+    { href: "/pricing", label: "מחירים" },
+    { href: "/#faq", label: "שאלות נפוצות" },
+  ];
+}
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
+  const NAV = navFor(Boolean(user));
   return (
     <header className="no-print sticky top-0 z-30 border-b border-line/70 bg-paper/85 backdrop-blur-md">
       <div className="container-page flex h-16 items-center justify-between gap-4">

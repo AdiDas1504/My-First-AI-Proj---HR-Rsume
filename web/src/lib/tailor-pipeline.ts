@@ -148,16 +148,20 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
     const kept = keepEverything(resume, details, { removed: fixed!.removed, extraSkills: skillsInLang, extraPersonal: personalInLang });
     resume = kept.resume;
     if (kept.restored.length) changeLog.push(`החזרנו פריטים שכתבת ושלא נכנסו בטיוטה: ${kept.restored.join(", ")}`);
-    const own = [...details.skills, ...fixed!.profile.skills, ...approvedSkills, ...skillsInLang];
-    const added = resume.skills.filter((x) => !own.some((o) => sameItem(o, x)));
-    if (added.length) changeLog.push(`הוספנו כישורים שמתאימים לתפקיד ונשענים על הניסיון שלך: ${added.join(", ")}. אפשר להסיר בעריכה.`);
   }
-  resume = polishResume(await runLanguageGuard({ ...resume, language: lang }));
+  resume = polishResume(await runLanguageGuard({ ...resume, language: lang }), [...skillsInLang, ...personalInLang]);
   resume = {
     ...resume,
-    skills: withoutLanguages(dedupeSkills(resume.skills), resume.languages),
+    skills: withoutLanguages(dedupeSkills(resume.skills), resume.languages).slice(0, 6),
     languages: normalizeLanguages(resume.languages, resume.language),
   };
+  if (details) {
+    // Tell the candidate which skills made the short list, and which of them are new.
+    const own = [...details.skills, ...(details.personalSkills ?? []), ...fixed!.profile.skills, ...approvedSkills, ...skillsInLang, ...personalRaw, ...personalInLang];
+    const added = resume.skills.filter((x) => !own.some((o) => sameItem(o, x)));
+    changeLog.push(`בחרנו ${resume.skills.length} כישורים שהכי מתאימים למשרה: ${resume.skills.join(", ")}. רשימה קצרה וממוקדת חזקה יותר. אפשר להחליף בעריכה.`);
+    if (added.length) changeLog.push(`מתוכם חדשים שעולים מהניסיון שלך: ${added.join(", ")}.`);
+  }
   // One page, always: shorten words (never facts) if it spills over.
   const fit = await fitOnePage(resume, details ?? resume);
   resume = fit.resume;
