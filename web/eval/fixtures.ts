@@ -1,3 +1,4 @@
+import type { TailoredResume } from "../src/lib/types";
 /**
  * Quality evaluation set. Fictional people and companies only.
  * Each pair has an expected score band, so we can see whether the score
@@ -258,4 +259,155 @@ export const V2_CASE = {
   /** The candidate's corrections on the details step. */
   corrections: { title: "רכזת גיוס ומשאבי אנוש", status: "הושלם", eduDates: "2022 – 2025" },
   revision: "תוסיפו שאני מראיינת בערך 40 מועמדים בחודש",
+};
+
+/**
+ * A fictional resume as long as a real one that did not fit on one page:
+ * 20 skills, 5 education entries with high school, 9 long bullets in the main role.
+ */
+export const LONG_RESUME: TailoredResume = {
+ "language": "en",
+ "fullName": "Maya Ben David",
+ "headline": "",
+ "contact": {
+  "email": "maya.bendavid@example.com",
+  "phone": "050-0000000",
+  "location": "",
+  "links": []
+ },
+ "summary": "HR Business Partner at a large manufacturing company, supporting a site of over 900 employees, about 120 of them managers. Advises managers on performance management, onboarding, employee relations and separations. Holds a B.A. in Behavioral Sciences and an M.A. in Organizational Development, both with honors from Tel Aviv University.",
+ "experience": [
+  {
+   "title": "HR Business Partner",
+   "organization": "Orion Manufacturing",
+   "location": "Ashdod",
+   "start": "2023",
+   "end": "",
+   "scope": "",
+   "bullets": [
+    "Serve as HR partner to a site of over 900 employees, including about 120 managers from shift leads to department heads",
+    "Advise and coach managers on onboarding, employee development, feedback conversations, sensitive cases and separations",
+    "Run the mid-year and annual performance reviews, guide managers on goal setting and identify high-potential employees and those who need support",
+    "Manage separations end to end, including hearings, leave processes and salary updates, in line with labor law",
+    "Own onboarding for the Ashdod site and onboarded over 300 new employees in two years, raising new-hire satisfaction scores",
+    "Run the first-year buddy program, exit interviews and the recognition and wellbeing budgets (PerksPlus, TechPass)",
+    "Support night-shift employees, a company priority project, and take part in diversity hiring and in safety training for new employees",
+    "Completed an internal training program in HR analytics within the human capital department",
+    "Led the rollout of a new performance review cycle for 40 managers, including training sessions, templates and follow-up meetings with each department"
+   ],
+   "highlights": [
+    {
+     "value": "900+",
+     "label": "employees at the site"
+    },
+    {
+     "value": "120",
+     "label": "managers supported"
+    },
+    {
+     "value": "300+",
+     "label": "new employees onboarded"
+    }
+   ]
+  },
+  {
+   "title": "HR and Office Coordinator",
+   "organization": "Paylink",
+   "companyNote": "Payments company",
+   "location": "",
+   "start": "2020",
+   "end": "2023",
+   "bullets": [
+    "Supported recruitment for product and engineering roles, including CV screening and first phone interviews",
+    "Worked with teams abroad, supported onboarding and organized engagement, team-building and company events",
+    "Managed office operations, vendors and equipment, supported departments administratively and tracked the office budget",
+    "Coordinated employee events and team-building days for 120 employees across three countries, with the global HR team"
+   ]
+  },
+  {
+   "title": "Office Manager",
+   "organization": "Studio Nova",
+   "location": "",
+   "start": "2018",
+   "end": "2020",
+   "bullets": [
+    "Managed daily administration and operations, served clients and staff, and trained new employees"
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "M.A. in Organizational Development",
+   "institution": "Tel Aviv University",
+   "start": "2023",
+   "end": "2025",
+   "details": "",
+   "honors": "With honors"
+  },
+  {
+   "degree": "B.A. in Behavioral Sciences",
+   "institution": "Tel Aviv University",
+   "start": "2019",
+   "end": "2022",
+   "details": "",
+   "honors": "With honors"
+  },
+  {
+   "degree": "Certified Workshop Facilitator",
+   "institution": "Open University",
+   "start": "2018",
+   "end": "2019",
+   "details": ""
+  },
+  {
+   "degree": "Peer mentoring program",
+   "institution": "Israel HR Association",
+   "start": "2020",
+   "end": "2022",
+   "details": ""
+  },
+  {
+   "degree": "Full Matriculation Certificate",
+   "institution": "Herzliya High School",
+   "start": "2011",
+   "end": "2014",
+   "details": "12 years"
+  }
+ ],
+ "skills": [
+  "Performance management",
+  "Manager coaching",
+  "Onboarding",
+  "Offboarding",
+  "Separations",
+  "Recruitment",
+  "Phone screening",
+  "Employee engagement",
+  "Mentoring",
+  "HRIS systems",
+  "Recruitment systems",
+  "Multitasking",
+  "Dynamic environments",
+  "Resourcefulness",
+  "Fast-paced work environment",
+  "Coaching and advisory support for managers",
+  "Ability to work under pressure",
+  "Organization and management of multiple tasks",
+  "Office tools",
+  "AI tools"
+ ],
+ "personalSkills": [
+  "Interpersonal skills",
+  "Teamwork",
+  "Self-directed learning",
+  "Creativity and resourcefulness",
+  "Drive for excellence"
+ ],
+ "languages": [
+  "Hebrew - Native",
+  "French - Native",
+  "English - Fluent"
+ ],
+ "certifications": [],
+ "unique": ""
 };

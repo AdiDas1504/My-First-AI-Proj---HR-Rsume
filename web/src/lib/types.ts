@@ -57,7 +57,7 @@ export type RoleInsight = {
   why: string;
 };
 
-export type DetailNote = { id: string; kind: "remove" | "outdated"; reason: string };
+export type DetailNote = { id: string; kind: "remove" | "outdated"; reason: string; /** Chosen by default (the candidate can still keep it). */ preselect?: boolean };
 
 export type AddSuggestion = {
   id: string;

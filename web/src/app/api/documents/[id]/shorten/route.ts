@@ -18,7 +18,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     if (!(await takeRateLimit(`revise:user:${user.id}`, 20, 60))) {
       throw new UserError("הרבה עדכונים ברצף. נסו שוב בעוד שעה.", 429);
     }
-    const fit = await fitOnePage(doc.resume, doc.resume);
+    const fit = await fitOnePage(doc.resume, doc.resume, { dropSchool: true });
     const honestyFlags = checkHonesty(fit.resume, doc.sourceResumeText);
     const changeLog = fit.shortened ? [...doc.changeLog, "קיצרנו את הניסוח כדי שקורות החיים ייכנסו בעמוד אחד."] : doc.changeLog;
     await store.updateDocument({ ...doc, resume: fit.resume, honestyFlags, changeLog, updatedAt: new Date().toISOString() });

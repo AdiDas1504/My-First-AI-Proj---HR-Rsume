@@ -30,6 +30,9 @@ export function SkillsStep({
   const [draft, setDraft] = useState("");
   const update = (i: number, patch: Partial<SkillPick>) =>
     onChange(picks.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+  // The resume shows at most 6 skills, so at most 6 can be chosen here.
+  const chosen = picks.filter((p) => p.on).length;
+  const full = chosen >= 6;
   const add = () => {
     const skill = draft.trim();
     if (!skill) return;
@@ -95,7 +98,7 @@ export function SkillsStep({
                       className="size-5 shrink-0 accent-forest"
                       aria-label={`להוסיף את ${p.skill}`}
                       checked={p.on}
-                      disabled={disabled}
+                      disabled={disabled || (full && !p.on)}
                       onChange={(e) => update(i, { on: e.target.checked })}
                     />
                     <input
@@ -124,6 +127,10 @@ export function SkillsStep({
           </section>
         );
       })}
+
+      <p className="font-semibold text-forest" aria-live="polite">
+        בחרת {chosen} מתוך 6 לכל היותר
+      </p>
 
       <section aria-labelledby="add-skill">
         <h3 id="add-skill" className="font-sans text-lg font-bold">

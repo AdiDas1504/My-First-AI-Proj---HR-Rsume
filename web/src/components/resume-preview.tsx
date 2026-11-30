@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { isMilitary, splitSkills } from "@/lib/resume-layout";
+import { isMilitary } from "@/lib/resume-layout";
 import { contactFit, designOf, FONTS, THEMES } from "@/lib/resume-design";
 import type { ExperienceItem, ResumeTemplate, TailoredResume } from "@/lib/types";
 
@@ -9,9 +9,7 @@ const LABELS = {
     experience: "ניסיון תעסוקתי",
     military: "שירות צבאי",
     education: "השכלה",
-    skills: "כישורים מקצועיים",
-    personal: "כישורים אישיים",
-    tools: "כלים",
+    skills: "כישורים",
     unique: "עוד עליי",
     languages: "שפות",
     certifications: "הסמכות",
@@ -22,9 +20,7 @@ const LABELS = {
     experience: "Experience",
     military: "Military Service",
     education: "Education",
-    skills: "Professional Skills",
-    personal: "Personal Skills",
-    tools: "Tools",
+    skills: "Skills",
     unique: "Beyond Work",
     languages: "Languages",
     certifications: "Certifications",
@@ -162,7 +158,8 @@ export function ResumePreview({ resume, template }: { resume: TailoredResume; te
   const contact = [resume.contact.email, resume.contact.phone, resume.contact.location, ...resume.contact.links].filter(Boolean);
   const jobs = resume.experience.filter((e) => !isMilitary(e));
   const service = resume.experience.filter((e) => isMilitary(e));
-  const { skills, tools } = splitSkills(resume.skills, resume.language);
+  // One focused skills list (older resumes may still have personal qualities apart).
+  const skills = [...resume.skills, ...(resume.personalSkills ?? [])];
   const sideList = `${C.sideText} ${C.sideMarker}`;
   const vars = {
     "--rs-side": t.side,
@@ -223,16 +220,6 @@ export function ResumePreview({ resume, template }: { resume: TailoredResume; te
         {skills.length > 0 && (
           <SideSection title={L.skills} className={C.sideHead}>
             <SideLine items={skills} className={C.sideText} lang={resume.language} />
-          </SideSection>
-        )}
-        {(resume.personalSkills ?? []).length > 0 && (
-          <SideSection title={L.personal} className={C.sideHead}>
-            <SideLine items={resume.personalSkills!} className={C.sideText} lang={resume.language} />
-          </SideSection>
-        )}
-        {tools.length > 0 && (
-          <SideSection title={L.tools} className={C.sideHead}>
-            <SideLine items={tools} className={C.sideText} lang={resume.language} />
           </SideSection>
         )}
         {resume.certifications.length > 0 && (

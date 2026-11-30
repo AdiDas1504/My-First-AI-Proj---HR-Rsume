@@ -9,7 +9,7 @@ import {
   type IRunOptions,
 } from "docx";
 import type { TailoredResume } from "./types";
-import { isMilitary, splitSkills } from "./resume-layout";
+import { isMilitary } from "./resume-layout";
 
 /**
  * ATS-friendly Word export: one column, real text (no tables or text boxes),
@@ -17,8 +17,8 @@ import { isMilitary, splitSkills } from "./resume-layout";
  */
 
 const LABELS = {
-  he: { summary: "על עצמי", experience: "ניסיון תעסוקתי", military: "שירות צבאי", education: "השכלה", skills: "כישורים מקצועיים", personal: "כישורים אישיים", tools: "כלים", languages: "שפות", certifications: "הסמכות", unique: "עוד עליי", present: "היום" },
-  en: { summary: "Profile", experience: "Experience", military: "Military Service", education: "Education", skills: "Professional Skills", personal: "Personal Skills", tools: "Tools", languages: "Languages", certifications: "Certifications", unique: "Beyond Work", present: "Present" },
+  he: { summary: "על עצמי", experience: "ניסיון תעסוקתי", military: "שירות צבאי", education: "השכלה", skills: "כישורים", languages: "שפות", certifications: "הסמכות", unique: "עוד עליי", present: "היום" },
+  en: { summary: "Profile", experience: "Experience", military: "Military Service", education: "Education", skills: "Skills", languages: "Languages", certifications: "Certifications", unique: "Beyond Work", present: "Present" },
 };
 
 const FOREST = "1F4D3A";
@@ -115,10 +115,7 @@ export async function buildResumeDocx(r: TailoredResume): Promise<Buffer> {
     children.push(heading(label));
     children.push(para([run(items.join(", "))]));
   };
-  const split = splitSkills(r.skills, r.language);
-  listSection(L.skills, split.skills);
-  listSection(L.personal, r.personalSkills ?? []);
-  listSection(L.tools, split.tools);
+  listSection(L.skills, [...r.skills, ...(r.personalSkills ?? [])]);
   listSection(L.certifications, r.certifications);
   listSection(L.languages, r.languages);
   if (r.unique) {

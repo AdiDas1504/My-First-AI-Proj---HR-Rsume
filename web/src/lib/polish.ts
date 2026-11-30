@@ -37,9 +37,37 @@ export function dropLabel(bullet: string): string {
   return /^[a-z]/.test(rest) ? rest[0].toUpperCase() + rest.slice(1) : rest;
 }
 
-export function polishResume(r: TailoredResume): TailoredResume {
+/** At most this many skills: the ones that best match the job (the owner's rule). */
+export const MAX_SKILLS = 6;
+
+const normSkill = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * One skills list of 4-6 items: personal qualities join the same list, duplicates go,
+ * and the list is cut to the most relevant (the writer's order), keeping any
+ * skill in `priority` (ones the candidate approved).
+ */
+export function capSkills(r: TailoredResume, priority: string[] = []): TailoredResume {
+  const all: string[] = [];
+  for (const x of [...r.skills, ...(r.personalSkills ?? [])]) {
+    if (x.trim() && !all.some((y) => normSkill(y) === normSkill(x))) all.push(x.trim());
+  }
+  const wanted = priority.map(normSkill);
+  const first = all.filter((x) => wanted.includes(normSkill(x)));
+  const rest = all.filter((x) => !wanted.includes(normSkill(x)));
+  // Approved skills keep their place; the rest fill up to the limit in the writer's order.
+  const keep = new Set([...first, ...rest].slice(0, MAX_SKILLS));
+  return { ...r, skills: all.filter((x) => keep.has(x)), personalSkills: [] };
+}
+
+/** A key figure's value is the number itself ("150", "1,000+"), never words around it. */
+function figure(v: string): string {
+  return v.replace(/^(about|around|approx\.?|over|כ-?|מעל|יותר מ-?)\s*/i, "").trim();
+}
+
+export function polishResume(r: TailoredResume, prioritySkills: string[] = []): TailoredResume {
   const p = (s: string) => polishText(s, r.language);
-  return {
+  return capSkills({
     ...r,
     summary: p(r.summary),
     experience: r.experience.map((e) => ({
@@ -47,12 +75,12 @@ export function polishResume(r: TailoredResume): TailoredResume {
       title: p(e.title),
       bullets: e.bullets.map(dropLabel).map(p),
       ...(e.companyNote ? { companyNote: p(e.companyNote) } : {}),
-      ...(e.highlights ? { highlights: e.highlights.map((h) => ({ value: h.value.trim(), label: p(h.label) })) } : {}),
+      ...(e.highlights ? { highlights: e.highlights.map((h) => ({ value: figure(h.value), label: p(h.label) })) } : {}),
     })),
     education: r.education.map((e) => ({ ...e, degree: p(e.degree), details: p(e.details), ...(e.honors ? { honors: p(e.honors) } : {}) })),
     skills: r.skills.map(p),
     certifications: r.certifications.map(p),
     ...(r.personalSkills ? { personalSkills: r.personalSkills.map(p) } : {}),
     ...(r.unique ? { unique: p(r.unique) } : {}),
-  };
+  }, prioritySkills);
 }
