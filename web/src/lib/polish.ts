@@ -40,7 +40,16 @@ export function dropLabel(bullet: string): string {
 /** At most this many skills: the ones that best match the job (the owner's rule). */
 export const MAX_SKILLS = 6;
 
-const normSkill = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** Word order and small joining words do not matter: "Onboarding וקליטת עובדים" = "קליטת עובדים ו-Onboarding". */
+const normSkill = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .split(" ")
+    .map((w) => w.replace(/^ו(?=[\u05d0-\u05ea]{2})/, ""))
+    .filter((w) => w && !["and", "&", "ו"].includes(w))
+    .sort()
+    .join(" ");
 
 /**
  * One skills list of 4-6 items: personal qualities join the same list, duplicates go,
@@ -49,7 +58,9 @@ const normSkill = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " "
  */
 export function capSkills(r: TailoredResume, priority: string[] = []): TailoredResume {
   const all: string[] = [];
-  for (const x of [...r.skills, ...(r.personalSkills ?? [])]) {
+  // An item that packs two skills ("Service-oriented, works well under pressure") becomes two.
+  const items = [...r.skills, ...(r.personalSkills ?? [])].flatMap((x) => x.split(/,\s+/));
+  for (const x of items) {
     if (x.trim() && !all.some((y) => normSkill(y) === normSkill(x))) all.push(x.trim());
   }
   const wanted = priority.map(normSkill);

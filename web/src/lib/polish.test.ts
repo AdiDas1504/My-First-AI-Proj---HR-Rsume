@@ -37,3 +37,11 @@ describe("skills list", () => {
     expect(out.personalSkills).toEqual([]);
   });
 });
+
+describe("skills list clean-up", () => {
+  it("drops a skill written twice in another order and splits packed items", () => {
+    const r = { language: "he", fullName: "", headline: "", contact: { email: "", phone: "", location: "", links: [] }, summary: "", experience: [], education: [], languages: [], certifications: [],
+      skills: ["Onboarding וקליטת עובדים", "Excel", "קליטת עובדים ו-Onboarding", "שירותיות, עמידה בלחץ"] } as TailoredResume;
+    expect(capSkills(r).skills).toEqual(["Onboarding וקליטת עובדים", "Excel", "שירותיות", "עמידה בלחץ"]);
+  });
+});
