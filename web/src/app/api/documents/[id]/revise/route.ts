@@ -22,13 +22,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await store.updateDocument({
       ...doc,
       resume: r.resume,
-      analysis: r.scoreAfter !== null ? { ...doc.analysis, scoreAfter: r.scoreAfter } : doc.analysis,
+      analysis: {
+        ...doc.analysis,
+        ...(r.scoreAfter !== null ? { scoreAfter: r.scoreAfter } : {}),
+        ...(r.keywordsAfter !== null ? { keywordsAfter: r.keywordsAfter } : {}),
+      },
       honestyFlags: r.honestyFlags,
       changeLog: [...doc.changeLog, ...r.changeLog],
       sourceResumeText: r.source,
       updatedAt: new Date().toISOString(),
     });
-    return Response.json({ ok: true, resume: r.resume, honestyFlags: r.honestyFlags, changeLog: r.changeLog, scoreAfter: r.scoreAfter });
+    return Response.json({ ok: true, resume: r.resume, honestyFlags: r.honestyFlags, changeLog: r.changeLog, scoreAfter: r.scoreAfter, keywordsAfter: r.keywordsAfter });
   } catch (err) {
     return errorResponse(err);
   }

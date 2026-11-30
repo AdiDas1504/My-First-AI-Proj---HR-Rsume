@@ -98,12 +98,20 @@ export function assembleResume(a: BuilderAnswers): TailoredResume {
 export function resumeToText(r: TailoredResume): string {
   const lines = [r.fullName, r.headline, [r.contact.phone, r.contact.email, r.contact.location, ...r.contact.links].filter(Boolean).join(" | "), "", r.summary, ""];
   for (const e of r.experience) {
-    lines.push(`${e.title} | ${e.organization} | ${e.location} | ${e.start} - ${e.end}${e.scope ? ` | ${e.scope}` : ""}`);
+    lines.push(
+      [e.title, e.organization, e.companyNote, e.location, `${e.start} - ${e.end}`, e.scope].filter((x) => x && x.trim() && x !== " - ").join(" | "),
+    );
+    if (e.highlights?.length) lines.push(e.highlights.map((h) => `${h.value} ${h.label}`).join(" | "));
     for (const b of e.bullets) lines.push(`- ${b}`);
     lines.push("");
   }
-  for (const e of r.education) lines.push(`${e.degree} | ${e.institution} | ${e.start} - ${e.end}${e.status ? ` | ${e.status}` : ""} ${e.details}`);
+  for (const e of r.education) {
+    lines.push(`${e.degree} | ${e.institution} | ${e.start} - ${e.end}${e.status ? ` | ${e.status}` : ""} ${e.details}`);
+    if (e.honors) lines.push(e.honors);
+  }
   if (r.skills.length) lines.push(`Skills: ${r.skills.join(", ")}`);
+  if (r.personalSkills?.length) lines.push(`Personal: ${r.personalSkills.join(", ")}`);
+  if (r.unique) lines.push(r.unique);
   if (r.certifications.length) lines.push(`Certifications: ${r.certifications.join(", ")}`);
   if (r.languages.length) lines.push(`Languages: ${r.languages.join(", ")}`);
   return lines.join("\n").trim();

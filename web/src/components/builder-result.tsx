@@ -10,6 +10,7 @@ import { ResumeEditor } from "./resume-editor";
 import { ResumePreview } from "./resume-preview";
 import { DesignPicker } from "./design-picker";
 import { HonestyFlags } from "./honesty-flags";
+import { OnePageNotice } from "./one-page-notice";
 import { RevisePanel } from "./revise-panel";
 
 type ClientDraft = Omit<BuilderDraft, "sourceResumeText">;
@@ -151,6 +152,17 @@ export function BuilderResult({
         </aside>
 
         <div className="space-y-6">
+          <OnePageNotice
+            resume={resume}
+            endpoint={`/api/builder/${draft.id}/shorten`}
+            dirty={dirty}
+            onShortened={(data) => {
+              setResume({ ...data.resume, design: resume.design });
+              setFlags(data.honestyFlags);
+              setNotes((n) => [...n, ...data.changeLog]);
+              setStatus("קיצרנו לעמוד אחד.");
+            }}
+          />
           <RevisePanel
             endpoint={`/api/builder/${draft.id}/revise`}
             dirty={dirty}

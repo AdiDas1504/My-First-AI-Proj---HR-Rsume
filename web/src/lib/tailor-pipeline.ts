@@ -12,8 +12,19 @@ import {
 import { resumeToText } from "./builder";
 import type { JobInput } from "./extract";
 import { checkHonesty, dropUnsupportedSkills, newNumbers } from "./honesty";
+import { keywordMatch } from "./keywords";
+import { fitOnePage } from "./one-page";
 import { polishResume } from "./polish";
-import { applyCorrections, correctionsToSource, keepEverything, normalizeLanguages, parseLanguage, sameItem, verifiableFields } from "./resume-facts";
+import {
+  applyCorrections,
+  correctionsToSource,
+  keepEverything,
+  knownDetailIds,
+  normalizeLanguages,
+  parseLanguage,
+  sameItem,
+  verifiableFields,
+} from "./resume-facts";
 import type { AddOnlyIfTrue, Analysis, Correction, HonestyFlag, TailoredResume } from "./types";
 
 export type WriteInput = {
@@ -27,6 +38,8 @@ export type WriteInput = {
   fixes: Record<string, string>;
   /** Skills the candidate approved or added. */
   skills: string[];
+  /** Personal qualities the candidate approved. */
+  personal?: string[];
 };
 
 export type WriteOutput = {
@@ -37,6 +50,8 @@ export type WriteOutput = {
   /** Everything the candidate gave us, for later honesty checks. */
   source: string;
   scoreAfter: number | null;
+  /** Share of the posting's keywords in the written resume. */
+  keywordsAfter: number | null;
   fixes: Record<string, string>;
   approvedSkills: string[];
   /** The confirmed details in the resume's language (for tests). */
@@ -70,10 +85,16 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
   const answers = input.answers;
   // Corrections only for details we actually showed; ids from the client are not trusted beyond that.
   const fields = new Map((a.profile ? verifiableFields(a.profile) : []).map((f) => [f.id, f]));
-  const fixes = Object.fromEntries(Object.entries(input.fixes).filter(([fid, v]) => fields.has(fid) && v.trim() !== fields.get(fid)!.value));
+  const known = a.profile ? knownDetailIds(a.profile) : new Set<string>();
+  const fixes = Object.fromEntries(
+    Object.entries(input.fixes).filter(([fid, v]) => known.has(fid) && (!fields.has(fid) || v.trim() !== fields.get(fid)!.value)),
+  );
   const corrections: Correction[] = Object.entries(fixes).map(([fid, v]) => {
-    const f = fields.get(fid)!;
-    return { fieldId: fid, label: `${f.group} · ${f.label}`, original: f.value, value: v.trim() };
+    const f = fields.get(fid);
+    if (f) return { fieldId: fid, label: `${f.group} · ${f.label}`, original: f.value, value: v.trim() };
+    // A whole role or study removed.
+    const parts = fields.size ? [...fields.values()].filter((x) => x.groupId === fid) : [];
+    return { fieldId: fid, label: parts[0]?.group ?? fid, original: parts.map((x) => x.value).join(" · "), value: "" };
   });
   const fixed = a.profile ? applyCorrections(a.profile, fixes) : null;
   const approvedSkills: string[] = [];
@@ -91,12 +112,17 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
   const toAdapt = approvedSkills.filter(wrongScript);
   const adaptedSkills = toAdapt.length ? await runTranslateItems(toAdapt, lang).catch(() => null) : null;
   const skillsInLang = approvedSkills.map((x) => (adaptedSkills && toAdapt.includes(x) ? adaptedSkills[toAdapt.indexOf(x)] : x));
+  const personalRaw = [...new Set((input.personal ?? []).map((x) => x.trim()).filter(Boolean))].slice(0, 8);
+  const personalToAdapt = personalRaw.filter(wrongScript);
+  const adaptedPersonal = personalToAdapt.length ? await runTranslateItems(personalToAdapt, lang).catch(() => null) : null;
+  const personalInLang = personalRaw.map((x) => (adaptedPersonal && personalToAdapt.includes(x) ? adaptedPersonal[personalToAdapt.indexOf(x)] : x));
   const out = await runTailor(input.resumeText, input.job, lang, {
     analysis: a,
     answers,
     profile: details,
     corrections,
     approvedSkills: skillsInLang,
+    approvedPersonal: personalInLang,
   });
   // The honesty check accepts facts from the resume AND from what the candidate told us
   // (answers, corrections, approved skills and the details they confirmed).
@@ -105,6 +131,7 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
     answersToSource(answers),
     correctionsToSource(corrections),
     approvedSkills.length ? `כישורים שהמועמד אישר: ${[...new Set([...approvedSkills, ...skillsInLang])].join(", ")}` : "",
+    personalRaw.length ? `תכונות שהמועמד אישר: ${[...new Set([...personalRaw, ...personalInLang])].join(", ")}` : "",
     fixed ? `פרטים שהמועמד אישר:\n${resumeToText(fixed.profile)}` : "",
   ]
     .filter(Boolean)
@@ -118,7 +145,7 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
   const changeLog = [...out.changeLog];
   if (details) {
     // Iron rule: nothing the candidate wrote is deleted.
-    const kept = keepEverything(resume, details, { removed: fixed!.removed, extraSkills: skillsInLang });
+    const kept = keepEverything(resume, details, { removed: fixed!.removed, extraSkills: skillsInLang, extraPersonal: personalInLang });
     resume = kept.resume;
     if (kept.restored.length) changeLog.push(`החזרנו פריטים שכתבת ושלא נכנסו בטיוטה: ${kept.restored.join(", ")}`);
     const own = [...details.skills, ...fixed!.profile.skills, ...approvedSkills, ...skillsInLang];
@@ -131,6 +158,10 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
     skills: withoutLanguages(dedupeSkills(resume.skills), resume.languages),
     languages: normalizeLanguages(resume.languages, resume.language),
   };
+  // One page, always: shorten words (never facts) if it spills over.
+  const fit = await fitOnePage(resume, details ?? resume);
+  resume = fit.resume;
+  if (fit.shortened) changeLog.push("קיצרנו את הניסוח כדי שקורות החיים ייכנסו בעמוד אחד, בלי להוריד אף פרט.");
   const scoreAfter = await runRescore(resume, a).catch((err) => {
     console.error("Re-score failed", (err as Error).message);
     return null;
@@ -140,8 +171,10 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
     ...dropped.map((skill) => ({ requirement: skill, suggestion: "הוצאנו את זה מרשימת הכישורים כי לא מצאנו לזה בסיס בקורות החיים או בתשובות. אם זה נכון, אפשר להחזיר בעריכה." })),
   ];
 
+  const keywordsAfter = a.keywords?.length ? keywordMatch(a.keywords, resumeToText(resume)).percent : null;
   return {
     resume,
+    keywordsAfter,
     changeLog,
     addOnlyIfTrue,
     honestyFlags: checkHonesty(resume, source),

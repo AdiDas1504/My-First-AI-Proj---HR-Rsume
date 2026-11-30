@@ -57,6 +57,8 @@ export type RoleInsight = {
   why: string;
 };
 
+export type DetailNote = { id: string; kind: "remove" | "outdated"; reason: string };
+
 export type AddSuggestion = {
   id: string;
   kind: "experience" | "achievement" | "tool" | "certification" | "other";
@@ -64,7 +66,7 @@ export type AddSuggestion = {
   why: string;
 };
 
-export type SkillSuggestion = { skill: string; basis: "resume" | "role"; why: string };
+export type SkillSuggestion = { skill: string; basis: "resume" | "role"; why: string; kind?: "professional" | "personal" };
 
 /** A detail the candidate marked as wrong. An empty value means "remove it". */
 export type Correction = { fieldId: string; label: string; original: string; value: string };
@@ -84,12 +86,19 @@ export type Analysis = {
   insights?: RoleInsight[];
   /** The resume's details as written, for the candidate to confirm before writing. */
   profile?: TailoredResume;
+  /** Notes on the details: what is worth removing, and what may be out of date. Removal only if the candidate chooses it. */
+  detailNotes?: DetailNote[];
   /** "What else is worth adding": experience, achievements, tools, certifications. */
   suggestions?: AddSuggestion[];
   /** Skills relevant to the role, shown for approval. "resume" = the resume shows it; "role" = add only if true. */
   skillSuggestions?: SkillSuggestion[];
   /** Which parts of the background to expand and which to keep to one line. */
   writingPlan?: { item: string; level: "expand" | "brief"; why: string }[];
+  /** The posting's keywords, as an ATS would scan for them. */
+  keywords?: string[];
+  /** Share of the keywords in the original resume, and in the written one. */
+  keywordsBefore?: number;
+  keywordsAfter?: number;
   /** The score of the written resume against the same requirements (after writing and each revision). */
   scoreAfter?: number;
   /** True when the role research used a live web search. */
@@ -117,6 +126,10 @@ export type ScanResult = {
   requirementCount: number;
   /** One real resume line, rewritten for the job with no new facts. */
   sampleRewrite: { before: string; after: string } | null;
+  /** Share of the posting's keywords (as an ATS scans) found in the resume today. */
+  keywordPercent?: number;
+  keywordCount?: number;
+  keywordFound?: number;
 };
 
 export type ExperienceItem = {
@@ -130,6 +143,10 @@ export type ExperienceItem = {
   military?: boolean;
   /** Employment scope or hours, as written (e.g. "משרה מלאה", "חצי משרה", "פרילנס"). */
   scope?: string;
+  /** A short description of the company, from the candidate's facts (e.g. "חברת פינטק גלובלית"). */
+  companyNote?: string;
+  /** Up to 3 key figures shown as boxes under the main role. */
+  highlights?: { value: string; label: string }[];
 };
 
 export type EducationItem = {
@@ -140,6 +157,8 @@ export type EducationItem = {
   details: string;
   /** e.g. "הושלם", "בלימודים", "לקראת סיום". Empty when not stated. */
   status?: string;
+  /** Honors actually received (e.g. "בהצטיינות, הצטיינות דיקן"). */
+  honors?: string;
 };
 
 /** Color theme and font of the designed resume (screen and PDF). */
@@ -158,6 +177,10 @@ export type TailoredResume = {
   skills: string[];
   languages: string[];
   certifications: string[];
+  /** Personal qualities (up to 5), shown under their own heading. */
+  personalSkills?: string[];
+  /** One memorable sentence about the candidate. */
+  unique?: string;
   /** Chosen design; older resumes have none (classic theme, Heebo). */
   design?: ResumeDesign;
 };

@@ -36,40 +36,42 @@ export function ScanForm({ subscriber, trialAvailable }: { subscriber: boolean; 
       : trialAvailable
         ? { href: "/checkout?plan=trial", label: "לקבל קורות חיים מותאמים · 19.90 ₪ לשבוע" }
         : { href: "/checkout?plan=monthly", label: "לקבל קורות חיים מותאמים" };
-    const lift = result.potentialScore - result.score;
+    const hidden = result.phrasingGapCount;
+    const kwCount = result.keywordCount ?? 0;
     return (
       <section aria-labelledby="scan-result" className="mt-8 space-y-6">
-        {/* ---------- headline: where you are, where wording alone can take you ---------- */}
+        {/* ---------- headline: what the resume does not show today ---------- */}
         <div className="card p-7 md:p-9">
           <p className="text-muted">
             {result.jobTitle}
             {result.company && <> · {result.company}</>}
           </p>
           <h2 id="scan-result" ref={resultRef} tabIndex={-1} className="mt-2 text-3xl md:text-4xl">
-            {lift >= 5 ? (
+            {hidden > 0 ? (
               <>
-                אפשר להעלות את ההתאמה שלך מ-{result.score} ל-<span className="text-forest">{result.potentialScore}</span>
+                יש לך ניסיון{" "}
+                <span className="text-forest">{hidden === 1 ? "בדרישה אחת" : `ב-${hidden} דרישות`}</span> שקורות החיים לא מראים היום
               </>
             ) : (
               <>ההתאמה שלך למשרה: {result.score}</>
             )}
           </h2>
-          <div className="mt-7 flex flex-wrap items-center gap-6 md:gap-10">
+          <div className="mt-7 flex flex-wrap items-start gap-6 md:gap-12">
             <div>
-              <p className="mb-2 text-sm font-semibold text-muted">היום</p>
+              <p className="mb-2 text-sm font-semibold text-muted">התאמה למשרה</p>
               <ScoreRing score={result.score} size="sm" />
             </div>
-            {lift >= 5 && (
-              <>
-                <span aria-hidden="true" className="text-3xl text-muted">←</span>
+            {kwCount > 0 && (
+              <div className="flex items-center gap-5">
                 <div>
-                  <p className="mb-2 text-sm font-semibold text-forest">אחרי התאמה</p>
-                  <ScoreRing score={result.potentialScore} size="sm" />
+                  <p className="mb-2 text-sm font-semibold text-muted">מילות מפתח למערכות סינון</p>
+                  <ScoreRing score={result.keywordPercent ?? 0} size="sm" />
                 </div>
                 <p className="max-w-xs text-sm text-muted">
-                  רק מניסוח נכון של ניסיון שכבר יש לך. בלי להוסיף שום דבר שלא עשית.
+                  {result.keywordFound ?? 0} מתוך {kwCount} מילות המפתח של המודעה מופיעות היום בקורות החיים שלך. מערכות סינון (ATS) מחפשות בדיוק
+                  אותן.
                 </p>
-              </>
+              </div>
             )}
           </div>
           <p className="mt-6 max-w-2xl text-lg">{result.verdict}</p>
@@ -166,12 +168,13 @@ export function ScanForm({ subscriber, trialAvailable }: { subscriber: boolean; 
         {/* ---------- call to action ---------- */}
         <div className="card relative overflow-hidden bg-forest p-7 text-white md:p-10">
           <div aria-hidden="true" className="absolute -left-16 -top-16 size-56 rounded-full bg-amber/25 blur-3xl" />
-          <p className="relative font-display text-3xl font-bold">
-            {lift >= 5 ? `קורות חיים שמגיעים ל-${result.potentialScore} ומוכנים לשליחה` : "קורות חיים מותאמים למשרה הזו ומוכנים לשליחה"}
-          </p>
-          <p className="relative mt-2 max-w-2xl text-white/85">
-            אנחנו מנסחים מחדש את מה שכבר עשית בשפה של המשרה, מסדרים את מה שהכי רלוונטי בראש ומסמנים כל פרט לבדיקה שלך. בלי להמציא אף מילה.
-          </p>
+          <p className="relative font-display text-3xl font-bold">קורות חיים מותאמים למשרה הזו ומוכנים לשליחה</p>
+          <ul className="relative mt-3 max-w-2xl space-y-1.5 text-white/90">
+            {hidden > 0 && <li>✓ {hidden === 1 ? "הדרישה שיש לך בה ניסיון מנוסחת" : `${hidden} הדרישות שיש לך בהן ניסיון מנוסחות`} כמו שהמגייס מחפש</li>}
+            {kwCount > 0 && <li>✓ מילות המפתח של המודעה, בכל מקום שבו הן נכונות לגביך</li>}
+            <li>✓ עמוד אחד, מתומצת, עם מה שהכי חשוב למשרה בראש</li>
+            <li>✓ בלי להמציא אף מילה. כל פרט עובר בדיקה שלך</li>
+          </ul>
           <div className="relative mt-6 flex flex-wrap items-center gap-4">
             <Link href={cta.href} className="btn bg-white px-7 text-lg text-forest hover:bg-amber-soft">
               {cta.label}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { polishText } from "./polish";
+import { dropLabel, polishText } from "./polish";
 
 describe("no machine-looking marks", () => {
   it("cleans English sentences", () => {
@@ -12,8 +12,16 @@ describe("no machine-looking marks", () => {
     expect(polishText("ליווי ~40 מועמדים בחודש; ותיאום ראיונות", "he")).toBe("ליווי כ-40 מועמדים בחודש ותיאום ראיונות");
     expect(polishText("גיוס, וקליטה של עובדים", "he")).toBe("גיוס וקליטה של עובדים");
   });
-  it("keeps date ranges and language levels", () => {
-    expect(polishText("2021 – 2024", "en")).toBe("2021 – 2024");
-    expect(polishText("Project specialization (2024–2026)", "en")).toBe("Project specialization (2024–2026)");
+  it("writes date ranges with a plain hyphen", () => {
+    expect(polishText("2021 – 2024", "en")).toBe("2021 - 2024");
+    expect(polishText("Project specialization (2024–2026)", "en")).toBe("Project specialization (2024 - 2026)");
+  });
+  it("replaces Hebrew typographic marks and middle dots", () => {
+    expect(polishText("בר־אילן, צה״ל · רמת גן", "he")).toBe('בר-אילן, צה"ל, רמת גן');
+  });
+  it("drops a label at the start of a bullet", () => {
+    expect(dropLabel("Onboarding: built the onboarding process for 250+ hires")).toBe("Built the onboarding process for 250+ hires");
+    expect(dropLabel("קליטה: הקמת תהליך קליטה")).toBe("הקמת תהליך קליטה");
+    expect(dropLabel("Reduced time-to-hire by 20%: from 40 to 32 days")).toBe("Reduced time-to-hire by 20%: from 40 to 32 days");
   });
 });

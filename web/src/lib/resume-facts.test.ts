@@ -23,9 +23,9 @@ describe("languages", () => {
     expect(parseLanguage("English - Very High Level")).toEqual({ name: "English", level: "fluent" });
     expect(parseLanguage("ערבית (בסיסית)")).toEqual({ name: "ערבית", level: "basic" });
     expect(parseLanguage("רוסית: שפת אם")).toEqual({ name: "רוסית", level: "native" });
-    expect(parseLanguage("French – good")).toEqual({ name: "French", level: "professional" });
-    expect(normalizeLanguages(["English - Very High Level", "עברית - רמה גבוהה"], "he")).toEqual(["English – שוטפת", "עברית – שוטפת"]);
-    expect(normalizeLanguages(["Hebrew - mother tongue", "English - intermediate"], "en")).toEqual(["Hebrew – Native", "English – Basic"]);
+    expect(parseLanguage("French - good")).toEqual({ name: "French", level: "professional" });
+    expect(normalizeLanguages(["English - Very High Level", "עברית - רמה גבוהה"], "he")).toEqual(["English - שוטפת", "עברית - שוטפת"]);
+    expect(normalizeLanguages(["Hebrew - mother tongue", "English - intermediate"], "en")).toEqual(["Hebrew - Native", "English - Basic"]);
   });
   it("leaves a language without a level alone", () => {
     expect(normalizeLanguages(["ספרדית"], "he")).toEqual(["ספרדית"]);
@@ -46,7 +46,7 @@ describe("corrections", () => {
       "exp-0-title": "רכזת משאבי אנוש",
       "exp-0-scope": "משרה מלאה",
       "edu-0-status": "הושלם",
-      "edu-0-dates": "2020 – 2024",
+      "edu-0-dates": "2020 - 2024",
       "lang-1": "",
       "exp-1-title": "",
       "exp-1-org": "",
@@ -55,7 +55,7 @@ describe("corrections", () => {
     expect(profile.experience[0].title).toBe("רכזת משאבי אנוש");
     expect(profile.experience[0].scope).toBe("משרה מלאה");
     expect(profile.education[0]).toMatchObject({ status: "הושלם", start: "2020", end: "2024" });
-    expect(profile.languages).toEqual(["עברית – שפת אם"]);
+    expect(profile.languages).toEqual(["עברית - שפת אם"]);
     expect(profile.experience).toHaveLength(1);
     expect(removed).toContain("English - Very High Level");
   });
@@ -69,12 +69,12 @@ describe("keepEverything", () => {
       experience: [original.experience[0]],
       education: [],
       skills: ["Excel", "גיוס"],
-      languages: ["עברית – שפת אם"],
+      languages: ["עברית - שפת אם"],
       certifications: [],
     };
     const { resume, restored } = keepEverything(written, original);
     expect(resume.skills).toEqual(["Excel", "גיוס", "עבודת צוות"]);
-    expect(resume.languages).toEqual(["עברית – שפת אם", "English – שוטפת"]);
+    expect(resume.languages).toEqual(["עברית - שפת אם", "English - שוטפת"]);
     expect(resume.experience.map((e) => e.organization)).toEqual(["אלביט", "קפה ג'ו"]);
     expect(resume.experience[1].bullets).toHaveLength(1);
     expect(resume.education).toHaveLength(1);

@@ -2,6 +2,7 @@ import { runBuild } from "@/lib/ai-builder";
 import { answersToText, readiness } from "@/lib/builder";
 import { errorResponse, UserError } from "@/lib/errors";
 import { requireUser } from "@/lib/guards";
+import { fitOnePage } from "@/lib/one-page";
 import { checkHonesty, dropUnsupportedSkills } from "@/lib/honesty";
 import { takeRateLimit } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
@@ -25,10 +26,16 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     const built = await runBuild(draft.answers, draft.sourceResumeText);
     const source = `${answersToText(draft.answers)}\n${draft.sourceResumeText}`;
     // Skills with no basis in what the person told us are left out, and mentioned in the notes.
-    const { resume, dropped } = dropUnsupportedSkills(built.resume, source);
-    const notes = dropped.length
-      ? [...built.notes, `לא הכנסנו לכישורים: ${dropped.join(", ")}, כי לא מצאנו לזה בסיס במה שסיפרת. אם זה נכון, אפשר להוסיף בעריכה.`]
-      : built.notes;
+    const checked = dropUnsupportedSkills(built.resume, source);
+    const dropped = checked.dropped;
+    // One page, always.
+    const fit = await fitOnePage(checked.resume, checked.resume);
+    const resume = fit.resume;
+    const notes = [
+      ...built.notes,
+      ...(dropped.length ? [`לא הכנסנו לכישורים: ${dropped.join(", ")}, כי לא מצאנו לזה בסיס במה שסיפרת. אם זה נכון, אפשר להוסיף בעריכה.`] : []),
+      ...(fit.shortened ? ["קיצרנו את הניסוח כדי שקורות החיים ייכנסו בעמוד אחד."] : []),
+    ];
     const next = {
       ...draft,
       resume,

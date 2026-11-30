@@ -8,6 +8,7 @@ import type { HonestyFlag, ResumeDesign, TailorDocument, TailoredResume } from "
 import { designOf } from "@/lib/resume-design";
 import { DesignPicker } from "./design-picker";
 import { HonestyFlags } from "./honesty-flags";
+import { OnePageNotice } from "./one-page-notice";
 import { RevisePanel } from "./revise-panel";
 import { ResumePreview } from "./resume-preview";
 import { ScoreRing } from "./score-ring";
@@ -31,6 +32,7 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
   const [designing, setDesigning] = useState(false);
   const [changeLog, setChangeLog] = useState<string[]>(doc.changeLog);
   const [scoreAfter, setScoreAfter] = useState<number | null>(doc.analysis.scoreAfter ?? null);
+  const [keywordsAfter, setKeywordsAfter] = useState<number | null>(doc.analysis.keywordsAfter ?? null);
   const [letter, setLetter] = useState(doc.coverLetter ?? "");
   const [letterBusy, setLetterBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,6 +126,11 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
                 ההתאמה עלתה מ-{a.score} ל-{scoreAfter} אחרי הכתיבה
               </p>
             )}
+            {keywordsAfter !== null && a.keywordsBefore !== undefined && keywordsAfter > a.keywordsBefore && (
+              <p className="mt-1 text-sm font-semibold text-forest">
+                מילות מפתח למערכות סינון (ATS): מ-{a.keywordsBefore}% ל-{keywordsAfter}%
+              </p>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2 lg:flex-nowrap">
@@ -190,6 +197,19 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
           {status && !dirty && <span className="text-sm text-forest">{status}</span>}
         </div>
         {canGenerate && (
+          <OnePageNotice
+            resume={resume}
+            endpoint={`/api/documents/${doc.id}/shorten`}
+            dirty={dirty}
+            onShortened={(data) => {
+              setResume({ ...data.resume, design: resume.design });
+              setFlags(data.honestyFlags);
+              setChangeLog((c) => [...c, ...data.changeLog]);
+              setStatus("קיצרנו לעמוד אחד.");
+            }}
+          />
+        )}
+        {canGenerate && (
           <div className="mb-6">
             <RevisePanel
               endpoint={`/api/documents/${doc.id}/revise`}
@@ -199,6 +219,7 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
                 setFlags(data.honestyFlags);
                 setChangeLog((c) => [...c, ...data.changeLog]);
                 if (typeof data.scoreAfter === "number") setScoreAfter(data.scoreAfter);
+                if (typeof data.keywordsAfter === "number") setKeywordsAfter(data.keywordsAfter);
                 setStatus("קורות החיים עודכנו לפי הבקשה שלך.");
               }}
             />
