@@ -130,6 +130,11 @@ export function checkHonesty(resume: TailoredResume, sourceText: string): Honest
     }
   });
   if (resume.unique) checkNumbers("פרט ייחודי", resume.unique);
+  if (resume.headline) {
+    checkNumbers("כותרת", resume.headline);
+    // The title line must rest on the candidate's own titles, words or answers.
+    if (sameLanguage) checkPhrase("כותרת", resume.headline, "הכותרת הזו לא נשענת על תפקיד שמופיע אצלך");
+  }
   if (sameLanguage) {
     for (const q of resume.personalSkills ?? []) checkPhrase("כישורים אישיים", q, "התכונה הזו לא מופיעה במה שסיפרת");
   }

@@ -26,3 +26,46 @@ export function splitSkills(skills: string[], language: "he" | "en"): { skills: 
   }
   return { skills: rest, tools };
 }
+
+/* ---------- order: the current role first, then the earlier ones ---------- */
+
+const MONTHS: [RegExp, number][] = [
+  [/jan|ינו/i, 1], [/feb|פבר/i, 2], [/mar|מרץ|מרס/i, 3], [/apr|אפר/i, 4], [/may|מאי/i, 5], [/jun|יונ/i, 6],
+  [/jul|יול/i, 7], [/aug|אוג/i, 8], [/sep|ספט/i, 9], [/oct|אוק/i, 10], [/nov|נוב/i, 11], [/dec|דצמ/i, 12],
+];
+const ONGOING = /^\s*$|היום|present|current|now|עד היום|כיום/i;
+
+/** A date like "May 2026", "05/2026" or "2026" as a sortable number (year * 12 + month). */
+export function dateValue(text: string): number | null {
+  const year = text.match(/(19|20)\d\d/);
+  if (!year) return null;
+  const numeric = text.match(/\b(\d{1,2})[./-](?:19|20)\d\d/);
+  const named = MONTHS.find(([re]) => re.test(text));
+  const month = numeric ? Number(numeric[1]) : named ? named[1] : 0;
+  return Number(year[0]) * 12 + month;
+}
+
+/**
+ * Reverse-chronological order, as resumes are read: an ongoing role first, then
+ * by end date and start date, newest first. Military service keeps its own section.
+ */
+export function sortExperience<T extends { start: string; end: string }>(items: T[]): T[] {
+  const key = (e: T) => {
+    const ongoing = ONGOING.test(e.end) && dateValue(e.start) !== null;
+    const end = ongoing ? Number.MAX_SAFE_INTEGER : (dateValue(e.end) ?? dateValue(e.start) ?? 0);
+    return [end, dateValue(e.start) ?? 0] as const;
+  };
+  return items
+    .map((e, i) => ({ e, i, k: key(e) }))
+    .sort((a, b) => b.k[0] - a.k[0] || b.k[1] - a.k[1] || a.i - b.i)
+    .map((x) => x.e);
+}
+
+/**
+ * Key-figure boxes only when they say something: a real number in each value,
+ * and at least two of them. Otherwise the role shows no boxes.
+ */
+export function usefulHighlights(h: { value: string; label: string }[] | undefined): { value: string; label: string }[] {
+  const good = (h ?? []).filter((x) => /\d/.test(x.value) && x.value.trim().length <= 9 && x.label.trim());
+  return good.length >= 2 ? good.slice(0, 3) : [];
+}

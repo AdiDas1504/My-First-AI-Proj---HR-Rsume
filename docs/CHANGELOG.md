@@ -46,6 +46,14 @@ Future work not implemented yet.
 - Accessibility toolbar, keyboard support, screen-reader status messages.
 - Demo mode for local runs; production guard that blocks demo login codes and demo payments.
 - Unit tests for pricing, quotas, phone parsing and the honesty check.
+- **Tailoring to the specific job, cheaper revisions and a $1 budget per resume (owner feedback).**
+  - *Hebrew or English everywhere:* corrections, answers and revision requests can be written casually in either language; the engine translates them to the resume's language and writes them professionally.
+  - *ATS keywords:* the analysis lists the posting's important keywords the resume lacks as quick yes/no checks (with an optional detail). Confirmed ones and keywords the resume already supports are given to the writer, and a final pass weaves any that were left out into existing lines. A title line under the name speaks the posting's language when it is truthful.
+  - *Requirement coverage:* the writer goes through every requirement, must-haves first, shows each supported one in the posting's words and presents adjacent experience in the posting's terms without claiming the missing domain; a degree in a required field is named in the profile.
+  - *Order and layout:* the current role comes first, then by date (never by relevance). Key-figure boxes appear only for real numeric achievements (at least two). Skills are one per line by default, or one line on request.
+  - *Revisions:* a fast planner classifies each request first: a targeted edit (only the lines named change), a design change, a full rewrite only when needed, or one clarifying question when the request is unclear (nothing is charged for a rewrite). Starter chips guide the request.
+  - *Budget:* AI cost is metered per resume (analysis, writing, revisions, shortening, cover letter); past $1 the AI actions stop with a clear message and manual editing stays free.
+  - Eval: a fictional pharma product-manager case (life sciences graduate with consumer-product management): keyword checks for the gaps, current role first, a truthful title line, the degree in the profile, ATS keywords rising, no pharma experience claimed, no flags; revision planner checks for design, a targeted edit and a clarifying question.
 - **Focused skills, no high school next to a degree, one page that really works (owner feedback).**
   - Skills: one section of 4-6 skills chosen for the job (no separate personal or tools lists), capped in code. Extra skills are no longer put back automatically (an exception to "never delete", at the owner's request); the change list says which skills were chosen. Up to 6 can be chosen on the skills step.
   - Education: with an academic degree, high school and matriculation are pre-marked for removal on the details step (the candidate can keep them); a program merged into its degree counts as kept, so it is not added back as a separate entry.

@@ -1,3 +1,4 @@
+import { sortExperience, usefulHighlights } from "./resume-layout";
 import type { TailoredResume } from "./types";
 
 /**
@@ -80,13 +81,15 @@ export function polishResume(r: TailoredResume, prioritySkills: string[] = []): 
   const p = (s: string) => polishText(s, r.language);
   return capSkills({
     ...r,
+    headline: p(r.headline ?? ""),
     summary: p(r.summary),
-    experience: r.experience.map((e) => ({
+    // The current role first, then the earlier ones (reverse chronological).
+    experience: sortExperience(r.experience).map((e) => ({
       ...e,
       title: p(e.title),
       bullets: e.bullets.map(dropLabel).map(p),
       ...(e.companyNote ? { companyNote: p(e.companyNote) } : {}),
-      ...(e.highlights ? { highlights: e.highlights.map((h) => ({ value: figure(h.value), label: p(h.label) })) } : {}),
+      ...(e.highlights ? { highlights: usefulHighlights(e.highlights.map((h) => ({ value: figure(h.value), label: p(h.label) }))) } : {}),
     })),
     education: r.education.map((e) => ({ ...e, degree: p(e.degree), details: p(e.details), ...(e.honors ? { honors: p(e.honors) } : {}) })),
     skills: r.skills.map(p),

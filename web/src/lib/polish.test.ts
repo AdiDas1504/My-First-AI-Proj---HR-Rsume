@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { capSkills, dropLabel, polishText } from "./polish";
+import { sortExperience, usefulHighlights } from "./resume-layout";
 import type { TailoredResume } from "./types";
 
 describe("no machine-looking marks", () => {
@@ -43,5 +44,21 @@ describe("skills list clean-up", () => {
     const r = { language: "he", fullName: "", headline: "", contact: { email: "", phone: "", location: "", links: [] }, summary: "", experience: [], education: [], languages: [], certifications: [],
       skills: ["Onboarding וקליטת עובדים", "Excel", "קליטת עובדים ו-Onboarding", "שירותיות, עמידה בלחץ"] } as TailoredResume;
     expect(capSkills(r).skills).toEqual(["Onboarding וקליטת עובדים", "Excel", "שירותיות", "עמידה בלחץ"]);
+  });
+});
+
+describe("order and key figures", () => {
+  it("puts the current role first, then by date", () => {
+    const roles = [
+      { title: "A", start: "January 2024", end: "August 2025" },
+      { title: "B", start: "May 2026", end: "" },
+      { title: "C", start: "2020", end: "2023" },
+      { title: "D", start: "03/2025", end: "היום" },
+    ];
+    expect(sortExperience(roles).map((r) => r.title)).toEqual(["B", "D", "A", "C"]);
+  });
+  it("keeps key figures only with real numbers, at least two", () => {
+    expect(usefulHighlights([{ value: "40", label: "products" }, { value: "Hundreds of thousands of $", label: "budgets" }])).toEqual([]);
+    expect(usefulHighlights([{ value: "1,000+", label: "employees" }, { value: "250+", label: "hires" }])).toHaveLength(2);
   });
 });

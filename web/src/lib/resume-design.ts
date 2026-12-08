@@ -108,6 +108,8 @@ export function designOf(resume: Pick<TailoredResume, "design">, template?: Resu
   return {
     theme: d?.theme && d.theme in THEMES ? d.theme : (template ?? DEFAULT_DESIGN.theme),
     font: d?.font && d.font in FONTS ? d.font : DEFAULT_DESIGN.font,
+    ...(d?.skillsLayout ? { skillsLayout: d.skillsLayout } : {}),
+    ...(d?.figures !== undefined ? { figures: d.figures } : {}),
   };
 }
 

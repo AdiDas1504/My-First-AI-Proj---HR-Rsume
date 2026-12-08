@@ -202,7 +202,7 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
             endpoint={`/api/documents/${doc.id}/shorten`}
             dirty={dirty}
             onShortened={(data) => {
-              setResume({ ...data.resume, design: resume.design });
+              setResume({ ...data.resume, design: data.resume.design ?? resume.design });
               setFlags(data.honestyFlags);
               setChangeLog((c) => [...c, ...data.changeLog]);
               setStatus("קיצרנו לעמוד אחד.");
@@ -215,7 +215,7 @@ export function DocWorkspace({ doc, canGenerate }: { doc: ClientDoc; canGenerate
               endpoint={`/api/documents/${doc.id}/revise`}
               dirty={dirty}
               onRevised={(data) => {
-                setResume({ ...data.resume, design: resume.design });
+                setResume({ ...data.resume, design: data.resume.design ?? resume.design });
                 setFlags(data.honestyFlags);
                 setChangeLog((c) => [...c, ...data.changeLog]);
                 if (typeof data.scoreAfter === "number") setScoreAfter(data.scoreAfter);
