@@ -216,6 +216,18 @@ export const sameItem = (a: string, b: string) => {
  * put back (a role as a short entry). `removed` are values the candidate asked
  * to delete; they are taken out of the result if the writer kept them.
  */
+/** A high-school or matriculation entry. */
+export const SCHOOL = /בגרות|תיכון|high school|matriculation|bagrut|12 שנות לימוד|12 years of schooling/i;
+/** An academic degree or professional diploma. */
+export const DEGREE = /תואר|B\.?A\b|B\.?Sc|M\.?A\b|M\.?Sc|MBA|Ph\.?D|Bachelor|Master|Doctor|הנדסאי|LL\.?B|B\.?Ed|M\.?Ed|דוקטורט/i;
+
+/** Education entries that a degree makes unnecessary (high school, matriculation). */
+export function schoolEntriesWithDegree(p: TailoredResume): number[] {
+  const hasDegree = p.education.some((e) => DEGREE.test(e.degree) && !SCHOOL.test(`${e.degree} ${e.institution}`));
+  if (!hasDegree) return [];
+  return p.education.flatMap((e, i) => (SCHOOL.test(`${e.degree} ${e.institution}`) ? [i] : []));
+}
+
 export function keepEverything(
   result: TailoredResume,
   original: TailoredResume,
@@ -237,16 +249,10 @@ export function keepEverything(
     }
     out[field] = list;
   };
-  keepList("skills", [...original.skills, ...(opts.extraSkills ?? [])]);
+  // Skills are not put back: the resume shows the 4-6 that best match the job (the owner's rule).
+  // Only skills the candidate approved for this job are made sure of.
+  keepList("skills", [...(opts.extraSkills ?? []), ...(opts.extraPersonal ?? [])]);
   keepList("certifications", original.certifications);
-  // Personal qualities the candidate listed or approved stay too.
-  const personal = [...(out.personalSkills ?? [])].filter((x) => !isRemoved(x));
-  for (const q of [...(original.personalSkills ?? []), ...(opts.extraPersonal ?? [])]) {
-    if (!q.trim() || isRemoved(q) || [...personal, ...out.skills].some((x) => sameItem(x, q))) continue;
-    personal.push(q);
-    restored.push(q);
-  }
-  out.personalSkills = personal;
 
   const langs = out.languages.filter((x) => !isRemoved(x));
   for (const l of original.languages) {
@@ -279,11 +285,13 @@ export function keepEverything(
   const edu = [...out.education];
   for (const e of original.education) {
     if (isRemoved([e.degree, e.institution].filter(Boolean).join(" | ")) || (e.degree && isRemoved(e.degree))) continue;
+    // Found as its own entry, or merged into a degree's details (e.g. a mentoring program under the B.A.).
     const found = edu.some(
       (x) =>
         (e.institution && sameItem(x.institution, e.institution)) ||
         (e.degree && sameItem(x.degree, e.degree)) ||
-        (e.start && x.start === e.start && x.end === e.end),
+        (e.degree && x.details && sameItem(x.details, e.degree)) ||
+        (e.start && x.start === e.start && x.end === e.end && sameItem(x.degree, e.degree)),
     );
     if (!found) {
       edu.push(e);

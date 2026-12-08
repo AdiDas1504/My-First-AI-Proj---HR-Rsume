@@ -579,24 +579,14 @@ export function ResumeEditor({
         </button>
       </fieldset>
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        <ListEditor
-          legend="כישורים מקצועיים וכלים"
-          items={value.skills}
-          dir="auto"
-          addLabel="כישור"
-          placeholder="כלים באנגלית (Excel, SAP) מוצגים במדור כלים."
-          onChange={(v) => set("skills", v)}
-        />
-        <ListEditor
-          legend="כישורים אישיים"
-          items={value.personalSkills ?? []}
-          dir="auto"
-          addLabel="תכונה"
-          placeholder="עד 5 תכונות שמתאימות לתפקיד"
-          onChange={(v) => set("personalSkills", v)}
-        />
-      </div>
+      <ListEditor
+        legend="כישורים (4-6 שהכי מתאימים למשרה)"
+        items={[...value.skills, ...(value.personalSkills ?? [])]}
+        dir="auto"
+        addLabel="כישור"
+        placeholder="רשימה קצרה וממוקדת חזקה יותר מרשימה ארוכה."
+        onChange={(v) => onChange({ ...value, skills: v, personalSkills: [] })}
+      />
       <div className="grid gap-6 sm:grid-cols-2">
         <LanguagesEditor
           items={value.languages}

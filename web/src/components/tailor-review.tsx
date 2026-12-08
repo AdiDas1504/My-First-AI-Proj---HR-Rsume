@@ -50,7 +50,11 @@ export function TailorReview({
   ];
   const [step, setStep] = useState<Step>(steps[0]);
   const stepTop = useRef<HTMLHeadingElement>(null);
-  const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
+  // Entries we recommend removing by default (e.g. high school next to a degree) start as "remove".
+  const [verdicts, setVerdicts] = useState<Record<string, Verdict>>(() => {
+    const pre = new Set((analysis.detailNotes ?? []).filter((n) => n.kind === "remove" && n.preselect).map((n) => n.id));
+    return Object.fromEntries(fields.filter((f) => pre.has(f.groupId) || pre.has(f.id)).map((f) => [f.id, "remove" as const]));
+  });
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [skipped, setSkipped] = useState<Record<string, boolean>>({});
   const [extras, setExtras] = useState<Record<string, string>>({});
@@ -420,8 +424,8 @@ export function TailorReview({
             הכישורים בקורות החיים
           </h2>
           <p className="mt-1 max-w-2xl text-muted">
-            בחרו מה להוסיף. אנחנו לא מוחקים שום דבר שכתבת. אם נוסיף עוד כישור
-            שעולה מהניסיון שלך, נכתוב לך בדיוק מה הוספנו.
+            סמנו את הכישורים שהכי מתאימים לך ולמשרה. בקורות החיים יופיעו 4 עד 6
+            ונכתוב לך בדיוק אילו נבחרו.
           </p>
           <div className="mt-6">
             <SkillsStep

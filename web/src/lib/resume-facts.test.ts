@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyCorrections, keepEverything, normalizeLanguages, parseLanguage, verifiableFields } from "./resume-facts";
+import { applyCorrections, keepEverything, normalizeLanguages, parseLanguage, schoolEntriesWithDegree, verifiableFields } from "./resume-facts";
 import type { TailoredResume } from "./types";
 
 const base = (): TailoredResume => ({
@@ -62,7 +62,7 @@ describe("corrections", () => {
 });
 
 describe("keepEverything", () => {
-  it("puts back skills, languages, roles and studies the writer dropped", () => {
+  it("puts back languages, roles and studies the writer dropped, not extra skills", () => {
     const original = base();
     const written: TailoredResume = {
       ...original,
@@ -73,7 +73,8 @@ describe("keepEverything", () => {
       certifications: [],
     };
     const { resume, restored } = keepEverything(written, original);
-    expect(resume.skills).toEqual(["Excel", "גיוס", "עבודת צוות"]);
+    // The resume shows the 4-6 skills that match the job; other skills are not put back.
+    expect(resume.skills).toEqual(["Excel", "גיוס"]);
     expect(resume.languages).toEqual(["עברית - שפת אם", "English - שוטפת"]);
     expect(resume.experience.map((e) => e.organization)).toEqual(["אלביט", "קפה ג'ו"]);
     expect(resume.experience[1].bullets).toHaveLength(1);
@@ -96,5 +97,20 @@ describe("keepEverything in a revision round", () => {
     const { resume } = keepEverything(written, original, { removed: ["מלצרית | קפה ג'ו", "עבודת צוות"] });
     expect(resume.experience).toHaveLength(1);
     expect(resume.skills).toEqual(["Excel"]);
+  });
+});
+
+describe("education clean-up", () => {
+  it("finds high school next to a degree", () => {
+    const p = base();
+    p.education.push({ degree: "תעודת בגרות מלאה", institution: "תיכון הכפר הירוק", start: "2013", end: "2016", details: "" });
+    expect(schoolEntriesWithDegree(p)).toEqual([1]);
+    expect(schoolEntriesWithDegree({ ...p, education: [p.education[1]] })).toEqual([]);
+  });
+  it("a program merged into its degree counts as kept", () => {
+    const p = base();
+    p.education.push({ degree: "תוכנית מנטורינג", institution: "עמותת משאבי אנוש", start: "2021", end: "2024", details: "" });
+    const written = { ...p, education: [{ ...p.education[0], details: "כולל השתתפות בתוכנית מנטורינג" }] };
+    expect(keepEverything(written, p).resume.education).toHaveLength(1);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dropLabel, polishText } from "./polish";
+import { capSkills, dropLabel, polishText } from "./polish";
+import type { TailoredResume } from "./types";
 
 describe("no machine-looking marks", () => {
   it("cleans English sentences", () => {
@@ -23,5 +24,24 @@ describe("no machine-looking marks", () => {
     expect(dropLabel("Onboarding: built the onboarding process for 250+ hires")).toBe("Built the onboarding process for 250+ hires");
     expect(dropLabel("קליטה: הקמת תהליך קליטה")).toBe("הקמת תהליך קליטה");
     expect(dropLabel("Reduced time-to-hire by 20%: from 40 to 32 days")).toBe("Reduced time-to-hire by 20%: from 40 to 32 days");
+  });
+});
+
+describe("skills list", () => {
+  it("one list of at most 6, approved skills kept", () => {
+    const r = { language: "en", fullName: "", headline: "", contact: { email: "", phone: "", location: "", links: [] }, summary: "", experience: [], education: [], languages: [], certifications: [],
+      skills: ["A1", "B2", "C3", "D4", "E5", "F6", "G7"], personalSkills: ["Discretion"] } as TailoredResume;
+    const out = capSkills(r, ["Discretion"]);
+    expect(out.skills).toHaveLength(6);
+    expect(out.skills).toContain("Discretion");
+    expect(out.personalSkills).toEqual([]);
+  });
+});
+
+describe("skills list clean-up", () => {
+  it("drops a skill written twice in another order and splits packed items", () => {
+    const r = { language: "he", fullName: "", headline: "", contact: { email: "", phone: "", location: "", links: [] }, summary: "", experience: [], education: [], languages: [], certifications: [],
+      skills: ["Onboarding וקליטת עובדים", "Excel", "קליטת עובדים ו-Onboarding", "שירותיות, עמידה בלחץ"] } as TailoredResume;
+    expect(capSkills(r).skills).toEqual(["Onboarding וקליטת עובדים", "Excel", "שירותיות", "עמידה בלחץ"]);
   });
 });

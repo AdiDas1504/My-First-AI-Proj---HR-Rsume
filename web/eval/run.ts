@@ -19,10 +19,12 @@ import { estimateColumns } from "../src/lib/resume-length";
 import type { Analysis, TailoredResume } from "../src/lib/types";
 import { checkHonesty, dropUnsupportedSkills } from "../src/lib/honesty";
 import { extractJob, type JobInput } from "../src/lib/extract";
-import { EXPECTED, HR_CASE, JOBS, RESUMES, V2_CASE, type JobId, type ResumeId } from "./fixtures";
+import { EXPECTED, HR_CASE, JOBS, LONG_RESUME, RESUMES, V2_CASE, type JobId, type ResumeId } from "./fixtures";
+import { fitOnePage } from "../src/lib/one-page";
+import { polishResume } from "../src/lib/polish";
 
 const REPS = Math.max(1, Number(process.env.EVAL_REPS ?? 2));
-const PARTS = new Set((process.env.EVAL_PARTS ?? "scan,analyze,tailor,v2").split(","));
+const PARTS = new Set((process.env.EVAL_PARTS ?? "scan,analyze,tailor,v2,onepage").split(","));
 const job = (id: JobId): JobInput => ({ kind: "text", text: JOBS[id] });
 const resumeIds = Object.keys(RESUMES) as ResumeId[];
 const jobIds = Object.keys(JOBS) as JobId[];
@@ -249,6 +251,21 @@ async function main() {
     check("HR case: without answers, no metrics it was never given", !/30 (ימים|יום)|45/.test(text(noAnswers)), "");
   }
 
+  /* ---------- one page: a resume that was too long ---------- */
+  if (PARTS.has("onepage")) {
+    const before = estimateColumns(LONG_RESUME);
+    const start = polishResume(LONG_RESUME);
+    const fit = await retry(() => fitOnePage(start, start, { dropSchool: true }), "one page");
+    const after = estimateColumns(fit.resume);
+    check("one page: the long resume now fits", after.side <= 285 && after.main <= 285, `before: sidebar ${before.side} · main ${before.main} -> after: sidebar ${after.side} · main ${after.main} (mm, page 297)`);
+    check("one page: every role kept", fit.resume.experience.length === LONG_RESUME.experience.length, `${fit.resume.experience.length}/${LONG_RESUME.experience.length}`);
+    const nums = (t: string) => new Set((t.match(/\d[\d,]*\+?/g) ?? []).map((n) => n.replace(/[,+]/g, "")).filter((n) => !/^(19|20)\d\d$/.test(n)));
+    const lost = [...nums(JSON.stringify(LONG_RESUME.experience))].filter((n) => !nums(JSON.stringify(fit.resume)).has(n));
+    check("one page: no number lost", lost.length === 0, lost.join(", "));
+    check("one page: 6 skills at most, no high school", fit.resume.skills.length <= 6 && !/High School|Matriculation/i.test(JSON.stringify(fit.resume.education)), `${fit.resume.skills.length} skills · ${fit.resume.education.map((e) => e.degree).join(" | ")}`);
+    lines.push(`## One page`, ``, `**Main role after shortening:**`, ...fit.resume.experience[0].bullets.map((b) => `- ${b}`), ``, `**Skills:** ${fit.resume.skills.join(", ")}`, ``);
+  }
+
   /* ---------- job links: can we read a LinkedIn posting from a server? ---------- */
   if (PARTS.has("links")) {
     const urls = (process.env.EVAL_LINKS ?? "https://www.linkedin.com/jobs/view/4484677701/").split(",");
@@ -279,8 +296,9 @@ async function main() {
     check(`${tag}: no employer names in the profile`, named.length === 0, named.join(", "));
     // Keywords are matched literally, so they are compared only when the resume is in the posting's language.
     if (sameLanguageAsPosting) check(`${tag}: ATS keywords rose`, keywordsAfter !== null && keywordsAfter >= (analysis.keywordsBefore ?? 0), `${analysis.keywordsBefore}% -> ${keywordsAfter}%`);
-    const personal = r.personalSkills ?? [];
-    check(`${tag}: personal qualities only approved ones (5 at most)`, personal.length <= 5, personal.join(", "));
+    const allSkills = [...r.skills, ...(r.personalSkills ?? [])];
+    check(`${tag}: one skills list of 4-6`, allSkills.length >= 4 && allSkills.length <= 6 && !(r.personalSkills ?? []).length, allSkills.join(", "));
+    check(`${tag}: no high school next to a degree`, !r.education.some((e) => /בגרות|תיכון|high school|matriculation/i.test(`${e.degree} ${e.institution}`)), r.education.map((e) => e.degree).join(" | "));
   }
 
   /* ---------- 5. engine v2: check details, research, skills, expand/compress, keep all, revise ---------- */
@@ -335,14 +353,14 @@ async function main() {
     const fixed = applyCorrections(profile, fixes);
     const LEVEL = /\s[–-]\s(שפת אם|שוטפת|מקצועית|בסיסית|Native|Fluent|Professional|Basic)$/;
     check("v2: only the four language levels", final.languages.every((l) => LEVEL.test(l)), final.languages.join(" | "));
+    // Skills are chosen (4-6 that fit the job), so they are not part of "nothing dropped".
     const missingFinal = [
-      ...fixed.profile.skills.filter((x) => ![...final.skills, ...(final.personalSkills ?? [])].some((y) => sameItem(x, y))),
       ...fixed.profile.languages.filter((x) => !final.languages.some((y) => sameItem(x.split(/\s[–-]\s/)[0], y))),
       ...fixed.profile.experience.filter((e) => !final.experience.some((y) => sameItem(e.organization, y.organization))).map((e) => e.organization),
       ...fixed.profile.education.filter((e) => !final.education.some((y) => sameItem(e.institution, y.institution))).map((e) => e.institution),
     ];
     const restored = w.changeLog.find((c) => c.startsWith("החזרנו")) ?? "nothing";
-    check("v2: final resume keeps every role, study, skill and language", missingFinal.length === 0, `${missingFinal.join(", ") || "all kept"} · safety net: ${restored}`);
+    check("v2: final resume keeps every role, study and language", missingFinal.length === 0, `${missingFinal.join(", ") || "all kept"} · safety net: ${restored}`);
     check("v2: corrections applied (title and graduated)",
       /רכזת גיוס/.test(final.experience[0]?.title ?? "") && !/סטודנטית/.test(JSON.stringify(final)) && !/בלימודים/.test(final.education[0]?.status ?? ""),
       `${final.experience[0]?.title} · ${final.education[0]?.status} · ${final.education[0]?.start}-${final.education[0]?.end}`);
@@ -388,7 +406,7 @@ async function main() {
     const revSource = `${w.source}\n\nבקשת תיקון של המועמד:\n${V2_CASE.revision}`;
     const revKept = keepEverything(rev.resume, final, { removed: rev.removedOnRequest });
     check("v2: revision round applied the request", /40/.test(JSON.stringify(rev.resume)), rev.changeLog.join(" · "));
-    check("v2: revision kept everything else", revKept.restored.length === 0 && rev.resume.experience.length === final.experience.length, revKept.restored.join(", "));
+    check("v2: revision kept everything else", rev.resume.experience.length === final.experience.length && rev.resume.education.length === final.education.length, revKept.restored.join(", "));
     const revFlags = checkHonesty(revKept.resume, revSource);
     check("v2: revision invented nothing", revFlags.length === 0, revFlags.map((f) => f.value).join(", "));
     lines.push(
