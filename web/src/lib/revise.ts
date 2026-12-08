@@ -8,7 +8,7 @@ import { keywordMatch } from "./keywords";
 import { fitOnePage } from "./one-page";
 import { polishResume } from "./polish";
 import { UserError } from "./errors";
-import { checkHonesty, dropUnsupportedSkills } from "./honesty";
+import { checkHonesty, dropUnsourcedFigures, dropUnsupportedSkills } from "./honesty";
 import { keepEverything, normalizeLanguages } from "./resume-facts";
 import type { Analysis, HonestyFlag, TailoredResume } from "./types";
 
@@ -86,7 +86,7 @@ export async function reviseResume(
   const { resume: checked, dropped } = dropUnsupportedSkills(written, nextSource);
   const kept = keepEverything(checked, current, { removed: removedOnRequest });
   const guarded = polishResume(await runLanguageGuard({ ...kept.resume, language: current.language }));
-  const fit = await fitOnePage({ ...guarded, languages: normalizeLanguages(guarded.languages, guarded.language), design: current.design }, current);
+  const fit = await fitOnePage({ ...dropUnsourcedFigures(guarded, nextSource), languages: normalizeLanguages(guarded.languages, guarded.language), design: current.design }, current);
   const resume = fit.resume;
   // The score of the revised resume, against the same requirements (tailored resumes only).
   const scoreAfter = analysis

@@ -99,6 +99,7 @@ export type Analysis = {
   /** AI cost so far for this resume (analysis, writing, revisions), in millionths of a dollar. */
   aiCostMicros?: number;
   /** Quick yes/no checks for important keywords the resume does not show. */
+  keywordsSupported?: string[];
   keywordChecks?: { id: string; keyword: string; question: string }[];
   /** Share of the keywords in the original resume, and in the written one. */
   keywordsBefore?: number;

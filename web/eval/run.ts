@@ -279,7 +279,7 @@ async function main() {
       "pharma write",
     );
     const r = w.resume;
-    check("pharma: current role first", !r.experience.filter((e) => !e.military)[0]?.end, r.experience.map((e) => `${e.title} (${e.start}-${e.end || "now"})`).join(" · "));
+    check("pharma: current role first", /^(|present|current|now|היום|כיום|הווה)$/i.test((r.experience.filter((e) => !e.military)[0]?.end ?? "x").trim()), r.experience.map((e) => `${e.title} (${e.start}-${e.end || "now"})`).join(" · "));
     check("pharma: a title line that fits the posting", /product/i.test(r.headline) && !/pharma/i.test(r.headline), r.headline);
     check("pharma: the life sciences degree is in the profile", /B\.?Sc|life science|laborator/i.test(r.summary), r.summary);
     check("pharma: ATS keywords rose clearly", (w.keywordsAfter ?? 0) >= 50 && (w.keywordsAfter ?? 0) > (analysis.keywordsBefore ?? 0), `${analysis.keywordsBefore}% -> ${w.keywordsAfter}%`);
@@ -340,7 +340,7 @@ async function main() {
     const cols = estimateColumns(r);
     check(`${tag}: fits one page (estimated)`, cols.side <= 297 && cols.main <= 297, `sidebar ${cols.side}mm · main ${cols.main}mm of 297`);
     const repeated = r.experience.flatMap((e) => {
-      const nums = e.bullets.flatMap((b) => b.match(/\d[\d,.+%]*/g) ?? []).filter((n) => !/^(19|20)\d\d$/.test(n));
+      const nums = e.bullets.flatMap((b) => b.match(/(?<![A-Za-z])\d[\d,.+%]*(?![A-Za-z])/g) ?? []).filter((n) => !/^(19|20)\d\d$/.test(n));
       return nums.filter((n, i) => nums.indexOf(n) !== i);
     });
     check(`${tag}: each number once per role`, repeated.length === 0, repeated.join(", "));

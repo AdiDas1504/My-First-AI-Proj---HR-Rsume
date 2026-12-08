@@ -13,7 +13,7 @@ import {
 import { applyPatch } from "./resume-patch";
 import { resumeToText } from "./builder";
 import type { JobInput } from "./extract";
-import { checkHonesty, dropUnsupportedSkills, hebrewRatio, newNumbers } from "./honesty";
+import { checkHonesty, dropUnsourcedFigures, dropUnsupportedSkills, hebrewRatio, newNumbers } from "./honesty";
 import { keywordMatch } from "./keywords";
 import { fitOnePage } from "./one-page";
 import { polishResume } from "./polish";
@@ -125,7 +125,7 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
   const keywordsLang = hebrewRatio((a.keywords ?? []).join(" ")) > 0.3 ? "he" : "en";
   const atsKeywords =
     keywordsLang === lang
-      ? [...new Set([...keywordMatch(a.keywords ?? [], input.resumeText).found, ...(input.confirmedKeywords ?? [])])]
+      ? [...new Set([...keywordMatch(a.keywords ?? [], input.resumeText).found, ...(a.keywordsSupported ?? []), ...(input.confirmedKeywords ?? [])])]
       : [];
   const out = await runTailor(input.resumeText, input.job, lang, {
     analysis: a,
@@ -184,6 +184,7 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
     });
     if (ops.length) resume = polishResume(applyPatch(resume, ops).resume, [...skillsInLang, ...personalInLang]);
   }
+  resume = dropUnsourcedFigures(resume, source);
   const fit = await fitOnePage(resume, details ?? resume);
   resume = fit.resume;
   if (fit.shortened) changeLog.push("קיצרנו את הניסוח כדי שקורות החיים ייכנסו בעמוד אחד, בלי להוריד אף פרט.");

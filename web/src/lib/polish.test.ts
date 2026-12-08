@@ -62,3 +62,12 @@ describe("order and key figures", () => {
     expect(usefulHighlights([{ value: "1,000+", label: "employees" }, { value: "250+", label: "hires" }])).toHaveLength(2);
   });
 });
+
+import { dropUnsourcedFigures } from "./honesty";
+describe("dropUnsourcedFigures", () => {
+  it("drops a key figure whose number the candidate never gave", () => {
+    const r = { experience: [{ highlights: [{ value: "35", label: "products" }, { value: "3", label: "regions" }] }] } as never;
+    const out = dropUnsourcedFigures(r, "about 35 products with suppliers in India, China and Europe");
+    expect((out as { experience: { highlights: { value: string }[] }[] }).experience[0].highlights.map((h) => h.value)).toEqual(["35"]);
+  });
+});
