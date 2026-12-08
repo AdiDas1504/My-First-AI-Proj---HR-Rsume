@@ -284,6 +284,7 @@ async function main() {
     check("pharma: the life sciences degree is in the profile", /B\.?Sc|life science|laborator/i.test(r.summary), r.summary);
     check("pharma: ATS keywords rose clearly", (w.keywordsAfter ?? 0) >= 50 && (w.keywordsAfter ?? 0) > (analysis.keywordsBefore ?? 0), `${analysis.keywordsBefore}% -> ${w.keywordsAfter}%`);
     check("pharma: no pharma experience claimed", !/pharma(ceutical)? (experience|industry|product manager)/i.test(JSON.stringify(r.experience)), "");
+    check("pharma: no marketing plans claimed (only materials were confirmed)", !/marketing plans?|marketing strateg/i.test(JSON.stringify(r)), "");
     guidelineChecks("pharma", r, r, analysis, w.keywordsAfter);
     check("pharma: no invented facts", w.honestyFlags.length === 0, w.honestyFlags.map((f) => `${f.field}: ${f.value}`).join(", "));
     // Revision requests are understood before anything is rewritten.
