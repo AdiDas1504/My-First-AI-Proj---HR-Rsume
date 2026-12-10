@@ -22,6 +22,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     const source = `${answersToText(draft.answers)}\n${draft.sourceResumeText}`;
     const r = await reviseResume(draft.resume, instruction, source, draft.resume.headline || "");
+    // Unclear request: nothing changed; the candidate is asked one short question.
+    if (r.question) return Response.json({ ok: true, question: r.question });
     await store.updateDraft({
       ...draft,
       resume: r.resume,

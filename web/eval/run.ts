@@ -15,16 +15,17 @@ import path from "node:path";
 import { answersToSource, runAnalyze, runExtractProfile, runRevise, runScan, runTailor, type AnalyzeOutput, type CandidateAnswer } from "../src/lib/ai";
 import { applyCorrections, keepEverything, sameItem, verifiableFields } from "../src/lib/resume-facts";
 import { writeTailoredResume } from "../src/lib/tailor-pipeline";
+import { runPlanRevision } from "../src/lib/ai";
 import { estimateColumns } from "../src/lib/resume-length";
 import type { Analysis, TailoredResume } from "../src/lib/types";
 import { checkHonesty, dropUnsupportedSkills } from "../src/lib/honesty";
 import { extractJob, type JobInput } from "../src/lib/extract";
-import { EXPECTED, HR_CASE, JOBS, LONG_RESUME, RESUMES, V2_CASE, type JobId, type ResumeId } from "./fixtures";
+import { EXPECTED, HR_CASE, JOBS, LONG_RESUME, PHARMA_CASE, RESUMES, V2_CASE, type JobId, type ResumeId } from "./fixtures";
 import { fitOnePage } from "../src/lib/one-page";
 import { polishResume } from "../src/lib/polish";
 
 const REPS = Math.max(1, Number(process.env.EVAL_REPS ?? 2));
-const PARTS = new Set((process.env.EVAL_PARTS ?? "scan,analyze,tailor,v2,onepage").split(","));
+const PARTS = new Set((process.env.EVAL_PARTS ?? "scan,analyze,tailor,v2,onepage,pharma").split(","));
 const job = (id: JobId): JobInput => ({ kind: "text", text: JOBS[id] });
 const resumeIds = Object.keys(RESUMES) as ResumeId[];
 const jobIds = Object.keys(JOBS) as JobId[];
@@ -251,6 +252,63 @@ async function main() {
     check("HR case: without answers, no metrics it was never given", !/30 (ימים|יום)|45/.test(text(noAnswers)), "");
   }
 
+  /* ---------- a pharma product manager posting for a consumer-goods product manager ---------- */
+  if (PARTS.has("pharma")) {
+    const pjob: JobInput = { kind: "text", text: PHARMA_CASE.job };
+    const { analysis } = await retry(() => runAnalyze(PHARMA_CASE.resume, pjob, "en"), "pharma analyze");
+    const checks = analysis.keywordChecks ?? [];
+    check("pharma: quick keyword checks for the gaps (3+)", checks.length >= 3, checks.map((k) => `${k.keyword}: ${k.question}`).join(" · "));
+    check("pharma: asks about pharma/medical, marketing or sales", checks.some((k) => /פארמה|רפוא|שיווק|מכירות|pharma|medical|marketing|sales/i.test(`${k.keyword} ${k.question}`)), "");
+    // The candidate accepts the notes, approves what the resume shows and answers one check "yes".
+    const fixes: Record<string, string> = {};
+    for (const n of analysis.detailNotes ?? []) if (n.kind === "remove" && n.preselect) fixes[n.id] = "";
+    const skills = (analysis.skillSuggestions ?? []).filter((x) => x.basis === "resume" && x.kind !== "personal").map((x) => x.skill);
+    const marketing = checks.find((k) => /שיווק|marketing/i.test(`${k.keyword} ${k.question}`));
+    const w = await retry(
+      () =>
+        writeTailoredResume({
+          resumeText: PHARMA_CASE.resume,
+          job: pjob,
+          language: "en",
+          analysis,
+          answers: marketing ? [{ topic: marketing.keyword, question: marketing.question, answer: "כן. הכנתי חומרי שיווק דיגיטליים ומודפסים להשקות של המוצרים" }] : [],
+          fixes,
+          skills,
+          confirmedKeywords: marketing ? [marketing.keyword] : [],
+        }),
+      "pharma write",
+    );
+    const r = w.resume;
+    check("pharma: current role first", /^(|present|current|now|היום|כיום|הווה)$/i.test((r.experience.filter((e) => !e.military)[0]?.end ?? "x").trim()), r.experience.map((e) => `${e.title} (${e.start}-${e.end || "now"})`).join(" · "));
+    check("pharma: a title line that fits the posting", /product/i.test(r.headline) && !/pharma/i.test(r.headline), r.headline);
+    check("pharma: the life sciences degree is in the profile", /B\.?Sc|life science|laborator/i.test(r.summary), r.summary);
+    check("pharma: ATS keywords rose clearly", (w.keywordsAfter ?? 0) >= 50 && (w.keywordsAfter ?? 0) > (analysis.keywordsBefore ?? 0), `${analysis.keywordsBefore}% -> ${w.keywordsAfter}%`);
+    check("pharma: no pharma experience claimed", !/pharma(ceutical)? (experience|industry|product manager)/i.test(JSON.stringify(r.experience)), "");
+    check("pharma: no marketing plans claimed (only materials were confirmed)", !/marketing plans?|marketing strateg/i.test(JSON.stringify(r)), "");
+    guidelineChecks("pharma", r, r, analysis, w.keywordsAfter);
+    check("pharma: no invented facts", w.honestyFlags.length === 0, w.honestyFlags.map((f) => `${f.field}: ${f.value}`).join(", "));
+    // Revision requests are understood before anything is rewritten.
+    const design = await runPlanRevision(r, "תעשה שכל כישור יופיע בשורה נפרדת", { jobTitle: analysis.jobTitle });
+    check("revise: a layout request becomes a design change", design.kind === "design" && design.design.skillsLayout === "list", `${design.kind} ${JSON.stringify(design.design)}`);
+    const add = await runPlanRevision(r, "תוסיף בתפקיד של הטקסטיל שהובלתי השקה של 5 מוצרים חדשים בשנה", { jobTitle: analysis.jobTitle });
+    check("revise: a small addition becomes a targeted edit", add.kind === "patch" && add.ops.length > 0 && add.ops.length <= 3, `${add.kind} ${JSON.stringify(add.ops).slice(0, 200)}`);
+    const vague = await runPlanRevision(r, "תשפר", { jobTitle: analysis.jobTitle });
+    check("revise: an unclear request gets a question", vague.kind === "clarify" && vague.question.length > 5, `${vague.kind}: ${vague.question}`);
+    lines.push(
+      `## Pharma case`,
+      ``,
+      `**Title line:** ${r.headline}`,
+      ``,
+      `**Profile:** ${r.summary}`,
+      ``,
+      ...r.experience.flatMap((e) => [`**${e.title} | ${e.organization}** (${e.start} - ${e.end || "Present"})`, ...e.bullets.map((b) => `- ${b}`), ``]),
+      `**Skills:** ${r.skills.join(", ")}`,
+      ``,
+      `**Keywords:** ${(analysis.keywords ?? []).join(", ")} · ${analysis.keywordsBefore}% -> ${w.keywordsAfter}%`,
+      ``,
+    );
+  }
+
   /* ---------- one page: a resume that was too long ---------- */
   if (PARTS.has("onepage")) {
     const before = estimateColumns(LONG_RESUME);
@@ -283,7 +341,7 @@ async function main() {
     const cols = estimateColumns(r);
     check(`${tag}: fits one page (estimated)`, cols.side <= 297 && cols.main <= 297, `sidebar ${cols.side}mm · main ${cols.main}mm of 297`);
     const repeated = r.experience.flatMap((e) => {
-      const nums = e.bullets.flatMap((b) => b.match(/\d[\d,.+%]*/g) ?? []).filter((n) => !/^(19|20)\d\d$/.test(n));
+      const nums = e.bullets.flatMap((b) => b.match(/(?<![A-Za-z])\d[\d,.+%]*(?![A-Za-z])/g) ?? []).filter((n) => !/^(19|20)\d\d$/.test(n));
       return nums.filter((n, i) => nums.indexOf(n) !== i);
     });
     check(`${tag}: each number once per role`, repeated.length === 0, repeated.join(", "));

@@ -45,9 +45,8 @@ export function estimateColumns(r: TailoredResume): { side: number; main: number
       if (e.honors) side += lines(e.honors, CPL_SIDE * 1.1) * 4.8;
     }
   }
-  const skills = [...r.skills, ...(r.personalSkills ?? [])];
-  if (skills.length) side += section + lines(skills.join(", "), CPL_SIDE * 1.05) * 5.2;
-  for (const list of [r.certifications, r.languages]) {
+  if (r.headline) side += 1.5 + lines(r.headline, CPL_SIDE * 0.8) * 5.6;
+  for (const list of [[...r.skills, ...(r.personalSkills ?? [])], r.certifications, r.languages]) {
     if (list.length) side += section + list.reduce((t, x) => t + lines(x, CPL_SIDE * 0.9) * LINE, 0) + 1.05 * (list.length - 1);
   }
   if (r.unique) side += section + lines(r.unique, CPL_SIDE) * LINE;

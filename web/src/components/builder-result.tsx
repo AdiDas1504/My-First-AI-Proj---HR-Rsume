@@ -157,7 +157,7 @@ export function BuilderResult({
             endpoint={`/api/builder/${draft.id}/shorten`}
             dirty={dirty}
             onShortened={(data) => {
-              setResume({ ...data.resume, design: resume.design });
+              setResume({ ...data.resume, design: data.resume.design ?? resume.design });
               setFlags(data.honestyFlags);
               setNotes((n) => [...n, ...data.changeLog]);
               setStatus("קיצרנו לעמוד אחד.");
@@ -167,7 +167,7 @@ export function BuilderResult({
             endpoint={`/api/builder/${draft.id}/revise`}
             dirty={dirty}
             onRevised={(data) => {
-              setResume({ ...data.resume, design: resume.design });
+              setResume({ ...data.resume, design: data.resume.design ?? resume.design });
               setFlags(data.honestyFlags);
               setNotes((n) => [...n, ...data.changeLog]);
               setStatus("קורות החיים עודכנו לפי הבקשה שלך.");

@@ -411,3 +411,67 @@ export const LONG_RESUME: TailoredResume = {
  "certifications": [],
  "unique": ""
 };
+
+/**
+ * A fictional resume shaped like a real case the engine tailored poorly: a life
+ * sciences graduate with international product management in consumer goods,
+ * applying to a pharma product manager role. Names, schools and numbers are invented.
+ */
+export const PHARMA_CASE = {
+  resume: `Noa Shalev
+noa.shalev@example.com | 050-0000011 | Center District
+
+About Me
+Strategic leader with experience in international project management, military command and global business development. Led cross-border partnerships with suppliers in India, China and Europe. Experience implementing digital projects and AI-based solutions with vendors.
+
+Professional Experience
+International Product & Project Manager | Home Textile & Cosmetics | Global Supply Chain
+2023 - 2025
+- Led end-to-end international product initiatives (B2B and B2C), from market research and planning to launch and cross-border distribution, for about 35 products.
+- Built long-term partnerships with 12 suppliers and manufacturers in India, China and Europe, including commercial negotiations in English.
+- Managed quality control, laboratory testing and regulatory compliance with certification bodies, production and international logistics.
+- Managed purchasing budgets and improved purchasing prices.
+- Worked with sales and marketing teams to align commercial strategy with the market.
+
+Technology Project Manager | Supply Chain
+June 2026 - Present
+- Managing cross-organizational projects end-to-end, ensuring timely delivery.
+- Leading implementation of digital and AI-based solutions with vendors: requirements, integration and acceptance testing.
+- Responsible for financial tracking and budget optimization.
+- Producing inventory and executive reports for data-driven decisions.
+
+Independent Sales & Trading | Electronics
+2019 - 2023
+- Managed sourcing, pricing and transactions end-to-end and analyzed online market demand.
+
+Military Service
+Battalion Communications Officer | 2016 - 2019
+- Commanded a unit of 80 soldiers and served as an instructor at the officers' school.
+
+Education
+B.Sc. Medical Laboratory Sciences | Jerusalem Academic College | 2019 - 2022
+- Internship in a clinical laboratory (immunology and chemistry).
+High School - Software Track | Jerusalem | 2012 - 2015
+
+Skills: Analytical thinking, Communication, Leadership, Initiative and responsibility
+Tools: Microsoft Project, Office, Power BI, SAP
+Languages: Hebrew - native, English - high level`,
+  /** The posting, paraphrased. */
+  job: `Product Manager, Specialty - Israel (pharma, Petah Tikva)
+A global pharma company that brings innovative therapies for rare and severe diseases to patients is looking for a Product Manager.
+Responsibilities:
+- Full commercial management of the product portfolio: strategy, business plan, budget and execution against targets.
+- Build and run marketing plans and sales programs; support the sales team in market expansion.
+- Manage relationships with the partner (the global pharma or biotech company), including meetings and follow-up.
+- Set the budget and monitor spending.
+- Analyze sales and market data and adjust the strategy.
+- Create digital and print marketing materials and obtain regulatory approvals.
+- Work with the Business Unit Head, Medical Manager, sales teams and external providers.
+- Attend conferences and trainings in Israel and abroad.
+Requirements:
+- Bachelor's degree in natural or life sciences, medicine, nursing, pharmacy or dietetics.
+- 2-3 years as a product manager in an international company.
+- Fluent English, including presentations; Microsoft Office.
+- Data analysis skills and excellent communication, including technical writing.
+- Advantage: experience in pharma or the medical field; MBA; sales experience in pharma or medical devices.`,
+};

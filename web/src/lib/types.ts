@@ -96,6 +96,11 @@ export type Analysis = {
   writingPlan?: { item: string; level: "expand" | "brief"; why: string }[];
   /** The posting's keywords, as an ATS would scan for them. */
   keywords?: string[];
+  /** AI cost so far for this resume (analysis, writing, revisions), in millionths of a dollar. */
+  aiCostMicros?: number;
+  /** Quick yes/no checks for important keywords the resume does not show. */
+  keywordsSupported?: string[];
+  keywordChecks?: { id: string; keyword: string; question: string }[];
   /** Share of the keywords in the original resume, and in the written one. */
   keywordsBefore?: number;
   keywordsAfter?: number;
@@ -164,7 +169,14 @@ export type EducationItem = {
 /** Color theme and font of the designed resume (screen and PDF). */
 export type ThemeId = "classic" | "modern" | "minimal" | "burgundy" | "charcoal" | "teal";
 export type FontId = "heebo" | "rubik" | "assistant" | "frank";
-export type ResumeDesign = { theme: ThemeId; font: FontId };
+export type ResumeDesign = {
+  theme: ThemeId;
+  font: FontId;
+  /** Skills one per line (default) or as one running line. */
+  skillsLayout?: "list" | "line";
+  /** Key-figure boxes under the main role (default: shown when there are real figures). */
+  figures?: boolean;
+};
 
 export type TailoredResume = {
   language: "he" | "en";

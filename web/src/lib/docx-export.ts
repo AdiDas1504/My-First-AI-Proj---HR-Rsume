@@ -9,7 +9,7 @@ import {
   type IRunOptions,
 } from "docx";
 import type { TailoredResume } from "./types";
-import { isMilitary } from "./resume-layout";
+import { isMilitary, sortExperience, usefulHighlights } from "./resume-layout";
 
 /**
  * ATS-friendly Word export: one column, real text (no tables or text boxes),
@@ -73,7 +73,8 @@ export async function buildResumeDocx(r: TailoredResume): Promise<Buffer> {
       spacing: { after: 40 },
     }),
   );
-  // No headline under the name: job titles appear only in their experience entries.
+  // The title line under the name, matching the target role (ATS systems and recruiters read it first).
+  if (r.headline) children.push(para([run(r.headline, { bold: true, color: "555555" })]));
   const contact = [r.contact.phone, r.contact.email, r.contact.location, ...r.contact.links].filter(Boolean);
   if (contact.length) children.push(para([run(contact.join("  |  "), { color: "555555" })]));
 
@@ -90,14 +91,15 @@ export async function buildResumeDocx(r: TailoredResume): Promise<Buffer> {
       children.push(para([run(titleLine, { bold: true })], { spacing: { before: 120, after: 20 } }));
       const meta = [dates(e.start, e.end), e.companyNote, e.location, e.scope].filter(Boolean).join(" | ");
       if (meta) children.push(para([run(meta, { color: "555555", size: 19, sizeComplexScript: 19 })]));
-      if (e.highlights?.length) {
-        children.push(para([run(e.highlights.map((h) => `${h.value} ${h.label}`).join("  |  "), { bold: true, color: FOREST })]));
+      const figures = usefulHighlights(e.highlights);
+      if (figures.length) {
+        children.push(para([run(figures.map((h) => `${h.value} ${h.label}`).join("  |  "), { bold: true, color: FOREST })]));
       }
       e.bullets.forEach((b) => children.push(bullet(b)));
     }
   };
-  jobSection(L.experience, r.experience.filter((e) => !isMilitary(e)));
-  jobSection(L.military, r.experience.filter((e) => isMilitary(e)));
+  jobSection(L.experience, sortExperience(r.experience.filter((e) => !isMilitary(e))));
+  jobSection(L.military, sortExperience(r.experience.filter((e) => isMilitary(e))));
 
   if (r.education.length) {
     children.push(heading(L.education));

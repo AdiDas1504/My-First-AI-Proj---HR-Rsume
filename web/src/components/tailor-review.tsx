@@ -58,6 +58,8 @@ export function TailorReview({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [skipped, setSkipped] = useState<Record<string, boolean>>({});
   const [extras, setExtras] = useState<Record<string, string>>({});
+  // Quick ATS checks: "yes" with an optional detail, or "no".
+  const [kw, setKw] = useState<Record<string, { yes: boolean; detail: string }>>({});
   const [openExtra, setOpenExtra] = useState<Record<string, boolean>>({});
   const [picks, setPicks] = useState<SkillPick[]>(() =>
     (analysis.skillSuggestions ?? []).map((x) => ({
@@ -111,6 +113,9 @@ export function TailorReview({
           Object.entries(extras).filter(([k, v]) => openExtra[k] && v.trim()),
         ),
         fixes,
+        keywords: (analysis.keywordChecks ?? [])
+          .filter((k) => kw[k.id]?.yes)
+          .map((k) => ({ id: k.id, detail: kw[k.id].detail.trim() })),
         skills: picks
           .filter((p) => p.on && p.skill.trim())
           .map((p) => p.skill.trim()),
@@ -274,9 +279,62 @@ export function TailorReview({
             </h2>
             <p className="mt-1 max-w-2xl text-muted">
               אלה דברים שחשובים בתפקיד הזה ולא ברור מקורות החיים אם יש לך אותם.
-              מספיק לענות בכמה מילים בשפה שלך, רק על מה שנכון. את הניסוח המקצועי
+              מספיק לענות בכמה מילים, בעברית או באנגלית, רק על מה שנכון. את הניסוח המקצועי
               וההתאמה למשרה אנחנו עושים. אפשר לדלג על כל שאלה.
             </p>
+            {(analysis.keywordChecks ?? []).length > 0 && (
+              <fieldset className="mt-6 rounded-2xl border border-line p-5">
+                <legend className="px-1 font-semibold">בדיקה מהירה: מילים שמערכות סינון מחפשות במשרה הזו</legend>
+                <p className="hint">סמנו כן רק אם זה נכון. אם כן, אפשר להוסיף כמה מילים ואנחנו נשלב את זה בקורות החיים.</p>
+                <ul className="mt-3 divide-y divide-line">
+                  {(analysis.keywordChecks ?? []).map((k) => {
+                    const v = kw[k.id];
+                    return (
+                      <li key={k.id} className="py-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <p className="min-w-0 flex-1">{k.question}</p>
+                          <div className="flex shrink-0 gap-2" role="radiogroup" aria-label={k.question}>
+                            <label className="chip-toggle">
+                              <input
+                                type="radio"
+                                className="sr-only"
+                                name={`kw-${k.id}`}
+                                checked={v?.yes === true}
+                                disabled={busy}
+                                onChange={() => setKw((m) => ({ ...m, [k.id]: { yes: true, detail: m[k.id]?.detail ?? "" } }))}
+                              />
+                              כן
+                            </label>
+                            <label className="chip-toggle">
+                              <input
+                                type="radio"
+                                className="sr-only"
+                                name={`kw-${k.id}`}
+                                checked={v?.yes === false}
+                                disabled={busy}
+                                onChange={() => setKw((m) => ({ ...m, [k.id]: { yes: false, detail: "" } }))}
+                              />
+                              לא
+                            </label>
+                          </div>
+                        </div>
+                        {v?.yes && (
+                          <input
+                            className="input mt-2"
+                            maxLength={300}
+                            disabled={busy}
+                            aria-label={`פרטים: ${k.question}`}
+                            placeholder="במה, איפה ובאיזה היקף? בעברית או באנגלית (לא חובה)"
+                            value={v.detail}
+                            onChange={(e) => setKw((m) => ({ ...m, [k.id]: { yes: true, detail: e.target.value } }))}
+                          />
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </fieldset>
+            )}
             {questions.length === 0 ? (
               <p className="mt-4">
                 אין לנו שאלות הפעם, קורות החיים מכסים את מה שחשוב.

@@ -82,6 +82,17 @@ export function newNumbers(text: string, source: string): string[] {
   return numbersIn(text).filter((n) => !known.has(n));
 }
 
+/** Key-figure boxes show only numbers the candidate gave; a counted or computed figure is dropped. */
+export function dropUnsourcedFigures(resume: TailoredResume, source: string): TailoredResume {
+  const known = new Set(numbersIn(source));
+  return {
+    ...resume,
+    experience: resume.experience.map((e) =>
+      e.highlights?.length ? { ...e, highlights: e.highlights.filter((h) => numbersIn(h.value).every((n) => known.has(n))) } : e,
+    ),
+  };
+}
+
 export function checkHonesty(resume: TailoredResume, sourceText: string): HonestyFlag[] {
   const idx = makeSourceIndex(sourceText);
   const flags: HonestyFlag[] = [];
@@ -130,6 +141,11 @@ export function checkHonesty(resume: TailoredResume, sourceText: string): Honest
     }
   });
   if (resume.unique) checkNumbers("פרט ייחודי", resume.unique);
+  if (resume.headline) {
+    checkNumbers("כותרת", resume.headline);
+    // The title line must rest on the candidate's own titles, words or answers.
+    if (sameLanguage) checkPhrase("כותרת", resume.headline, "הכותרת הזו לא נשענת על תפקיד שמופיע אצלך");
+  }
   if (sameLanguage) {
     for (const q of resume.personalSkills ?? []) checkPhrase("כישורים אישיים", q, "התכונה הזו לא מופיעה במה שסיפרת");
   }

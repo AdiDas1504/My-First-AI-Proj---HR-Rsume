@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { isMilitary } from "@/lib/resume-layout";
+import { isMilitary, sortExperience, usefulHighlights } from "@/lib/resume-layout";
 import { contactFit, designOf, FONTS, THEMES } from "@/lib/resume-design";
 import type { ExperienceItem, ResumeTemplate, TailoredResume } from "@/lib/types";
 
@@ -70,22 +70,6 @@ function SideSection({ title, className, children }: { title: string; className:
   );
 }
 
-/** Skills read as short lines under their sub-heading, not a long list (the guidelines). */
-function SideLine({ items, className, lang }: { items: string[]; className: string; lang: "he" | "en" }) {
-  // A line of English tools inside a Hebrew resume reads left to right ("SAP, Monday"), still aligned with the sidebar.
-  const latin = items.every((x) => !/[\u0590-\u05FF]/.test(x));
-  return (
-    <p dir={latin ? "ltr" : undefined} style={{ textAlign: lang === "he" ? "right" : "left" }} className={`leading-snug ${className}`}>
-      {items.map((s, i) => (
-        <span key={i}>
-          <bdi>{s}</bdi>
-          {i < items.length - 1 ? ", " : ""}
-        </span>
-      ))}
-    </p>
-  );
-}
-
 function SideList({ items, className }: { items: string[]; className: string }) {
   return (
     <ul className={`list-[square] space-y-1 ps-4 ${className}`}>
@@ -117,9 +101,9 @@ function Job({ e, present, marker, accent }: { e: ExperienceItem; present: strin
           {place && <span className="text-[#666]">{place}</span>}
         </p>
       )}
-      {e.highlights && e.highlights.length > 0 && (
+      {usefulHighlights(e.highlights).length > 0 && (
         <ul className="mt-2 grid grid-cols-3 gap-2" aria-label="נתונים מרכזיים">
-          {e.highlights.slice(0, 3).map((h, i) => (
+          {usefulHighlights(e.highlights).map((h, i) => (
             <li key={i} className="rounded-md border border-[#e3e3e3] px-2 py-1.5 text-center">
               <span dir="ltr" className={`block text-[14pt] font-extrabold leading-none ${accent}`}>
                 {h.value}
@@ -156,8 +140,9 @@ export function ResumePreview({ resume, template }: { resume: TailoredResume; te
   const t = THEMES[design.theme];
   const dir = resume.language === "he" ? "rtl" : "ltr";
   const contact = [resume.contact.email, resume.contact.phone, resume.contact.location, ...resume.contact.links].filter(Boolean);
-  const jobs = resume.experience.filter((e) => !isMilitary(e));
-  const service = resume.experience.filter((e) => isMilitary(e));
+  // Newest first, always (older resumes too).
+  const jobs = sortExperience(resume.experience.filter((e) => !isMilitary(e)));
+  const service = sortExperience(resume.experience.filter((e) => isMilitary(e)));
   // One focused skills list (older resumes may still have personal qualities apart).
   const skills = [...resume.skills, ...(resume.personalSkills ?? [])];
   const sideList = `${C.sideText} ${C.sideMarker}`;
@@ -185,6 +170,7 @@ export function ResumePreview({ resume, template }: { resume: TailoredResume; te
       {/* ---------- sidebar ---------- */}
       <aside className={`min-w-0 px-[6mm] py-[11mm] ${C.side}`}>
         <h1 className={`text-[21pt] font-extrabold leading-[1.1] ${C.sideHead}`}>{resume.fullName}</h1>
+        {resume.headline && <p className={`mt-1.5 text-[11pt] font-semibold leading-snug ${C.sideMuted}`}>{resume.headline}</p>}
         {contact.length > 0 && (
           // The list is a size container: each line shrinks to fit on one line.
           <ul className={`mt-4 space-y-1 [container-type:inline-size] ${C.sideText}`}>
@@ -219,7 +205,18 @@ export function ResumePreview({ resume, template }: { resume: TailoredResume; te
         )}
         {skills.length > 0 && (
           <SideSection title={L.skills} className={C.sideHead}>
-            <SideLine items={skills} className={C.sideText} lang={resume.language} />
+            {design.skillsLayout === "line" ? (
+              <p className={`leading-snug ${C.sideText}`}>
+                {skills.map((x, i) => (
+                  <span key={i}>
+                    <bdi>{x}</bdi>
+                    {i < skills.length - 1 ? ", " : ""}
+                  </span>
+                ))}
+              </p>
+            ) : (
+              <SideList items={skills} className={sideList} />
+            )}
           </SideSection>
         )}
         {resume.certifications.length > 0 && (
@@ -255,14 +252,14 @@ export function ResumePreview({ resume, template }: { resume: TailoredResume; te
         {jobs.length > 0 && (
           <MainSection title={L.experience} className={C.mainHead}>
             {jobs.map((e, i) => (
-              <Job key={i} e={e} present={L.present} marker={C.marker} accent={C.mainHead} />
+              <Job key={i} e={design.figures === false ? { ...e, highlights: [] } : e} present={L.present} marker={C.marker} accent={C.mainHead} />
             ))}
           </MainSection>
         )}
         {service.length > 0 && (
           <MainSection title={L.military} className={C.mainHead}>
             {service.map((e, i) => (
-              <Job key={i} e={e} present={L.present} marker={C.marker} accent={C.mainHead} />
+              <Job key={i} e={design.figures === false ? { ...e, highlights: [] } : e} present={L.present} marker={C.marker} accent={C.mainHead} />
             ))}
           </MainSection>
         )}

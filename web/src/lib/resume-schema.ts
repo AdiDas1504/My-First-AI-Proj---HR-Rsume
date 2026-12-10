@@ -35,6 +35,8 @@ export const resumeEditSchema = z.object({
     .object({
       theme: z.enum(["classic", "modern", "minimal", "burgundy", "charcoal", "teal"]),
       font: z.enum(["heebo", "rubik", "assistant", "frank"]),
+      skillsLayout: z.enum(["list", "line"]).optional(),
+      figures: z.boolean().optional(),
     })
     .optional(),
 });

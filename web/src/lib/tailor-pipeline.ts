@@ -7,11 +7,13 @@ import {
   runTailor,
   runTranslateItems,
   runTranslateProfile,
+  runWeaveKeywords,
   type CandidateAnswer,
 } from "./ai";
+import { applyPatch } from "./resume-patch";
 import { resumeToText } from "./builder";
 import type { JobInput } from "./extract";
-import { checkHonesty, dropUnsupportedSkills, newNumbers } from "./honesty";
+import { checkHonesty, dropUnsourcedFigures, dropUnsupportedSkills, hebrewRatio, newNumbers } from "./honesty";
 import { keywordMatch } from "./keywords";
 import { fitOnePage } from "./one-page";
 import { polishResume } from "./polish";
@@ -40,6 +42,8 @@ export type WriteInput = {
   skills: string[];
   /** Personal qualities the candidate approved. */
   personal?: string[];
+  /** Keywords the candidate confirmed on the quick checks. */
+  confirmedKeywords?: string[];
 };
 
 export type WriteOutput = {
@@ -116,6 +120,13 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
   const personalToAdapt = personalRaw.filter(wrongScript);
   const adaptedPersonal = personalToAdapt.length ? await runTranslateItems(personalToAdapt, lang).catch(() => null) : null;
   const personalInLang = personalRaw.map((x) => (adaptedPersonal && personalToAdapt.includes(x) ? adaptedPersonal[personalToAdapt.indexOf(x)] : x));
+  // ATS: the posting's keywords that the candidate really has, from the resume or confirmed by them.
+  // (Literal matching: only when the resume is written in the posting's language.)
+  const keywordsLang = hebrewRatio((a.keywords ?? []).join(" ")) > 0.3 ? "he" : "en";
+  const atsKeywords =
+    keywordsLang === lang
+      ? [...new Set([...keywordMatch(a.keywords ?? [], input.resumeText).found, ...(a.keywordsSupported ?? []), ...(input.confirmedKeywords ?? [])])]
+      : [];
   const out = await runTailor(input.resumeText, input.job, lang, {
     analysis: a,
     answers,
@@ -123,6 +134,7 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
     corrections,
     approvedSkills: skillsInLang,
     approvedPersonal: personalInLang,
+    atsKeywords,
   });
   // The honesty check accepts facts from the resume AND from what the candidate told us
   // (answers, corrections, approved skills and the details they confirmed).
@@ -163,6 +175,16 @@ export async function writeTailoredResume(input: WriteInput): Promise<WriteOutpu
     if (added.length) changeLog.push(`מתוכם חדשים שעולים מהניסיון שלך: ${added.join(", ")}.`);
   }
   // One page, always: shorten words (never facts) if it spills over.
+  // Keywords the candidate has that the text left out are woven in with a few targeted edits.
+  const left = atsKeywords.filter((k) => !keywordMatch([k], resumeToText(resume)).found.length);
+  if (left.length) {
+    const ops = await runWeaveKeywords(resume, left, source).catch((err) => {
+      console.error("Keyword pass failed", (err as Error).message);
+      return [];
+    });
+    if (ops.length) resume = polishResume(applyPatch(resume, ops).resume, [...skillsInLang, ...personalInLang]);
+  }
+  resume = dropUnsourcedFigures(resume, source);
   const fit = await fitOnePage(resume, details ?? resume);
   resume = fit.resume;
   if (fit.shortened) changeLog.push("קיצרנו את הניסוח כדי שקורות החיים ייכנסו בעמוד אחד, בלי להוריד אף פרט.");

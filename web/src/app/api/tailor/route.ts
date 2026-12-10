@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { withCostMeter } from "@/lib/ai-usage-log";
 import { resolveLanguage, runAnalyze } from "@/lib/ai";
 import { errorResponse, UserError } from "@/lib/errors";
 import { extractJob, extractResumeText } from "@/lib/extract";
@@ -19,10 +20,16 @@ export async function POST(req: Request) {
   try {
     const { user, ent } = await requireActivePlan();
     if (ent.remaining <= 0) {
-      throw new UserError(`ניצלתם את ${ent.quota} ההתאמות של התקופה הנוכחית. המכסה מתחדשת בתחילת התקופה הבאה.`, 429);
+      throw new UserError(
+        `ניצלתם את ${ent.quota} ההתאמות של התקופה הנוכחית. המכסה מתחדשת בתחילת התקופה הבאה.`,
+        429,
+      );
     }
     if (!(await takeRateLimit(`analyze:user:${user.id}`, 10, 60))) {
-      throw new UserError("רגע, יותר מדי בדיקות ברצף. נסו שוב בעוד כמה דקות.", 429);
+      throw new UserError(
+        "רגע, יותר מדי בדיקות ברצף. נסו שוב בעוד כמה דקות.",
+        429,
+      );
     }
 
     const form = await req.formData();
@@ -33,7 +40,8 @@ export async function POST(req: Request) {
     let resumeText: string;
     if (draftId) {
       const draft = await getStore().getDraft(user.id, draftId);
-      if (!draft?.resume || !draft.unlocked) throw new UserError("קורות החיים שבחרת לא נמצאו.", 404);
+      if (!draft?.resume || !draft.unlocked)
+        throw new UserError("קורות החיים שבחרת לא נמצאו.", 404);
       resumeText = resumeToText(draft.resume);
     } else {
       resumeText = await extractResumeText(form.get("resume") as File | null);
@@ -45,7 +53,22 @@ export async function POST(req: Request) {
     });
 
     // Skills to approve are offered in the language the resume will be written in.
-    const { analysis, questions } = await runAnalyze(resumeText, job, language === "auto" ? (job.kind === "text" ? resolveLanguage("auto", job) : undefined) : language);
+    const {
+      result: { analysis, questions },
+      micros,
+    } = await withCostMeter(() =>
+      runAnalyze(
+        resumeText,
+        job,
+        language === "auto"
+          ? job.kind === "text"
+            ? resolveLanguage("auto", job)
+            : undefined
+          : language,
+      ),
+    );
+    // The resume's AI budget starts counting here.
+    analysis.aiCostMicros = micros;
     const now = new Date().toISOString();
     const id = randomUUID();
     await getStore().createSession({
